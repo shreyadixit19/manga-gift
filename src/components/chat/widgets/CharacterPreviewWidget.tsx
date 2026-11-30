@@ -17,10 +17,31 @@ export function CharacterPreviewWidget({
   compact = false,
   onProjectUpdate,
 }: CharacterPreviewWidgetProps) {
+  const [labelInput, setLabelInput] = useState(character.label);
   const [feedback, setFeedback] = useState('');
   const [retrying, setRetrying] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleRename = async () => {
+    const trimmed = labelInput.trim();
+    if (!trimmed || trimmed === character.label) {
+      setLabelInput(character.label);
+      return;
+    }
+    const res = await fetch(
+      `/api/projects/${projectId}/characters/${character.id}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label: trimmed }),
+      }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      onProjectUpdate(data.project);
+    }
+  };
 
   const handleRetry = async () => {
     setRetrying(true);
@@ -75,13 +96,21 @@ export function CharacterPreviewWidget({
   };
 
   return (
-    <div className="mt-3 rounded-sm border-2 border-[var(--ink)] bg-[var(--paper-card)] p-3 shadow-[3px_3px_0_#141413]">
+    <div className="mt-3 rounded-xl border border-[var(--border-soft)] bg-[var(--paper-card)] p-3 shadow-sm">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-editorial text-base font-bold text-[var(--ink)]">
-            {character.label}
-          </span>
-          <span className="rounded-sm border border-[var(--ink)] bg-[var(--paper-warm)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+        <div className="flex min-w-0 items-center gap-2">
+          <input
+            type="text"
+            value={labelInput}
+            onChange={(e) => setLabelInput(e.target.value)}
+            onBlur={handleRename}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+            aria-label="Character name"
+            className="min-w-0 max-w-[160px] rounded-md border border-transparent bg-transparent px-1 py-0.5 font-editorial text-base font-bold text-[var(--ink)] hover:border-[var(--border-soft)] focus:border-[var(--ink)] focus:bg-white focus:outline-none"
+          />
+          <span className="shrink-0 rounded-full border border-[var(--border-soft)] bg-[var(--paper-warm)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
             {character.useOriginalAsCanonical
               ? 'Original Art'
               : `Manga Ref v${Math.max(1, character.retryHistoryUrls.indexOf(character.activeImageUrl) + 1)}`}

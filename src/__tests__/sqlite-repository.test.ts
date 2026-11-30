@@ -26,9 +26,8 @@ describe('SqliteProjectRepository', () => {
 
     expect(project.title).toBe('Birthday Adventure');
     expect(project.artStyle).toBe('color-anime');
-    expect(project.messages.length).toBe(2);
+    expect(project.messages.length).toBe(1);
     expect(project.messages[0].widgetType).toBe('style-picker');
-    expect(project.messages[1].widgetType).toBe('character-uploader');
   });
 
   it('persists characters with retry history, settings, panels, and speech bubbles', () => {

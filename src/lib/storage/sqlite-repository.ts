@@ -261,43 +261,20 @@ export class SqliteProjectRepository implements ProjectRepository {
       )
       .run(id, title, dedication, artStyle, readingDirection, now, now);
 
-    // Seed welcoming Manga Director conversation with style picker & character upload prompt
+    // Seed a single clean welcoming Manga Director conversational turn
     const welcomeMsg: ChatMessage = {
       id: nanoid(10),
       projectId: id,
       role: 'assistant',
       content:
-        "Welcome to your Manga Gift studio! I'm your Manga Director — I'll walk you step-by-step through adding your characters, settings, and story, or you can ask me to change anything freeform along the way.\n\nFirst, pick your book's visual style and upload your first character. If a character photo isn't animated yet, we'll automatically turn them into a consistent animated manga character (with a Retry button if you want another take).",
+        "Hi! I'm your **Manga Director** — I'll walk you step-by-step through creating your manga storybook, or you can ask me anything freeform along the way.\n\nPick a style below if you'd like, then let's add your **characters**! You can upload as many of your own photos as you want (if they aren't animated yet, I'll turn them into animated manga versions with a Retry button) or pick from pre-existing characters.",
       widgetType: 'style-picker',
       widgetPayload: { artStyle },
-      quickActions: [
-        {
-          label: 'Upload a Character',
-          action: 'open-character-upload',
-          variant: 'primary',
-        },
-        {
-          label: 'Skip to Settings',
-          prompt: "Let's add a setting first.",
-          variant: 'secondary',
-        },
-      ],
+      quickActions: [],
       createdAt: now,
     };
 
-    const uploaderMsg: ChatMessage = {
-      id: nanoid(10),
-      projectId: id,
-      role: 'assistant',
-      content: 'Ready to meet your cast? Upload a photo and give your character a name below.',
-      widgetType: 'character-uploader',
-      widgetPayload: {},
-      quickActions: [],
-      createdAt: new Date(Date.now() + 10).toISOString(),
-    };
-
     this.addMessage(welcomeMsg);
-    this.addMessage(uploaderMsg);
 
     return this.getProject(id)!;
   }

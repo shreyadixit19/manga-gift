@@ -2,12 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  BookOpen,
-  Layers,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, BookOpen, Layers, X } from 'lucide-react';
 import type { AIMode, ArtStyle, StorybookProject } from '@/types/storybook';
 import { DirectorChatPane } from '@/components/chat/DirectorChatPane';
 import { LiveStudioCanvas } from './LiveStudioCanvas';
@@ -24,7 +19,7 @@ export function StudioWorkspace({
   const [project, setProject] = useState<StorybookProject>(initialProject);
   const [titleInput, setTitleInput] = useState(initialProject.title);
   const [sendingChat, setSendingChat] = useState(false);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [canvasDrawerOpen, setCanvasDrawerOpen] = useState(false);
   const [generating, setGenerating] = useState<{
     active: boolean;
     completed: number;
@@ -152,92 +147,73 @@ export function StudioWorkspace({
     }
   };
 
-  const readyPanelCount = project.panels.filter((p) => p.status === 'ready').length;
+  const readyPanelCount = project.panels.filter(
+    (p) => p.status === 'ready'
+  ).length;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--paper)]">
-      {/* Studio Top Bar */}
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-[var(--ink)] bg-[var(--paper-card)] px-3 py-2.5 sm:px-5">
+      {/* Minimal Chatbot Header */}
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-soft)] bg-[var(--paper)]/95 px-3 py-2.5 backdrop-blur sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href="/"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--paper-warm)]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--paper-card)] hover:border-[var(--ink)]"
             title="Back to Bookshelf"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
 
-          <input
-            type="text"
-            value={titleInput}
-            onChange={(e) => setTitleInput(e.target.value)}
-            onBlur={handleSaveTitle}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
-            }}
-            aria-label="Storybook title"
-            className="min-w-0 truncate rounded-sm border border-transparent bg-transparent px-1.5 py-0.5 font-editorial text-base font-bold text-[var(--ink)] hover:border-[var(--border-soft)] focus:border-[var(--ink)] focus:bg-white focus:outline-none sm:text-lg"
-          />
+          <div className="min-w-0">
+            <input
+              type="text"
+              value={titleInput}
+              onChange={(e) => setTitleInput(e.target.value)}
+              onBlur={handleSaveTitle}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
+              aria-label="Storybook title"
+              className="block w-full min-w-0 truncate rounded-md border border-transparent bg-transparent px-1 py-0.5 text-sm font-bold text-[var(--ink)] hover:border-[var(--border-soft)] focus:border-[var(--ink)] focus:bg-white focus:outline-none sm:text-base"
+            />
+            <p className="px-1 text-[11px] text-[var(--ink-soft)]">
+              {project.artStyle === 'bw-manga'
+                ? 'Classic B&W Manga'
+                : 'Full-Color Anime'}{' '}
+              · {aiMode === 'gemini' ? 'Gemini Live' : 'Demo Mode'}
+            </p>
+          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {/* Style quick-pill on desktop */}
-          <div className="hidden items-center overflow-hidden rounded-sm border border-[var(--ink)] sm:flex">
-            <button
-              type="button"
-              onClick={() => handleUpdateStyle('bw-manga')}
-              className={`px-2.5 py-1 text-[11px] font-semibold ${
-                project.artStyle === 'bw-manga'
-                  ? 'bg-[var(--ink)] text-white'
-                  : 'bg-white text-[var(--ink-muted)] hover:bg-[var(--paper-warm)]'
-              }`}
-            >
-              B&amp;W Manga
-            </button>
-            <button
-              type="button"
-              onClick={() => handleUpdateStyle('color-anime')}
-              className={`px-2.5 py-1 text-[11px] font-semibold ${
-                project.artStyle === 'color-anime'
-                  ? 'bg-[var(--ink)] text-white'
-                  : 'bg-white text-[var(--ink-muted)] hover:bg-[var(--paper-warm)]'
-              }`}
-            >
-              Color Anime
-            </button>
-          </div>
-
-          <span className="hidden rounded-sm border border-[var(--border-soft)] bg-[var(--paper)] px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] md:inline">
-            {aiMode === 'gemini' ? 'Gemini Live' : 'Demo Mode'}
-          </span>
-
-          {/* Mobile canvas drawer button */}
           <button
             type="button"
-            onClick={() => setMobileDrawerOpen(true)}
-            className="manga-btn-secondary inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-xs font-semibold lg:hidden"
+            onClick={() => setCanvasDrawerOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--paper-card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
           >
-            <Layers className="h-3.5 w-3.5" />
+            <Layers className="h-3.5 w-3.5 text-[var(--stamp)]" />
             <span>
-              Studio ({project.characters.length}·{project.panels.length})
+              Cast {project.characters.length} · Settings{' '}
+              {project.settings.length}
+              {project.panels.length > 0 ? ` · ${project.panels.length} Panels` : ''}
             </span>
           </button>
 
           {readyPanelCount > 0 && (
             <Link
               href={`/book/${project.id}`}
-              className="manga-btn-primary inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--stamp)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--stamp-dark)]"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Storybook</span>
+              <span className="hidden sm:inline">Read Book</span>
             </Link>
           )}
         </div>
       </header>
 
-      {/* Main Split-Screen Workspace (Desktop) / Chat-First (Mobile) */}
+      {/* Main Chat-First Studio */}
       <div className="relative flex min-h-0 flex-1">
-        <section className="flex h-full min-w-0 flex-1 flex-col lg:w-[58%] lg:flex-none lg:border-r-2 lg:border-[var(--ink)]">
+        <section className="flex h-full min-w-0 flex-1 flex-col">
           <DirectorChatPane
             project={project}
             generating={generating}
@@ -252,29 +228,24 @@ export function StudioWorkspace({
           />
         </section>
 
-        <aside className="hidden h-full flex-1 lg:block">
-          <LiveStudioCanvas
-            project={project}
-            onProjectUpdate={(p) => {
-              setProject(p);
-              setTitleInput(p.title);
-            }}
-            onStartGenerate={handleStartGenerate}
-          />
-        </aside>
-
-        {/* Mobile slide-over Live Studio Canvas drawer */}
-        {mobileDrawerOpen && (
-          <div className="fixed inset-0 z-50 flex justify-end bg-black/45 lg:hidden">
-            <div className="flex h-full w-full max-w-md flex-col border-l-2 border-[var(--ink)] bg-[var(--paper-warm)]">
-              <div className="flex items-center justify-between border-b-2 border-[var(--ink)] bg-[var(--paper-card)] px-4 py-3">
-                <span className="font-editorial text-base font-bold">
-                  Live Studio Canvas
+        {/* Slide-over Studio Canvas Drawer (Cast, Settings, Panels & Draggable Speech Bubbles) */}
+        {canvasDrawerOpen && (
+          <div
+            className="fixed inset-0 z-50 flex justify-end bg-black/40"
+            onClick={() => setCanvasDrawerOpen(false)}
+          >
+            <div
+              className="flex h-full w-full max-w-lg flex-col border-l border-[var(--ink)] bg-[var(--paper-warm)] shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border-soft)] bg-[var(--paper-card)] px-4 py-3">
+                <span className="font-editorial text-base font-bold text-[var(--ink)]">
+                  Cast, Settings &amp; Panels
                 </span>
                 <button
                   type="button"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  className="rounded-sm border border-[var(--ink)] p-1 hover:bg-[var(--paper-warm)]"
+                  onClick={() => setCanvasDrawerOpen(false)}
+                  className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--paper-warm)] hover:text-[var(--ink)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -287,7 +258,7 @@ export function StudioWorkspace({
                     setTitleInput(p.title);
                   }}
                   onStartGenerate={() => {
-                    setMobileDrawerOpen(false);
+                    setCanvasDrawerOpen(false);
                     void handleStartGenerate();
                   }}
                 />
