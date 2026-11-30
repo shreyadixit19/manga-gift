@@ -152,8 +152,10 @@ ${params.storyPrompt}
 ${existingBlock}
 Requirements:
 - ${panelCountInstruction}
-- Give the storybook a warm, memorable title.
-- Each panel must clearly advance the story, use visual storytelling, and include 1-2 short, natural dialogue or narration bubbles (max 14 words per bubble so speech bubbles stay crisp and readable).
+- Give the storybook a warm, specific, memorable title rooted in the actual story.
+- Follow the user's EXACT plot, characters, relationships, and emotional tone faithfully — NEVER invent generic filler dialogue (like "Today is going to be unforgettable!" or "Did you really plan all of this?").
+- Every panel's \`sceneDescription\` must describe concrete, vivid visual action showing the characters physically interacting inside the setting (posture, gestures, expressions, props, lighting, and background details).
+- Each panel must clearly advance the story with natural, heartfelt, or funny dialogue/narration bubbles (1–2 bubbles per panel, max 14 words per bubble) that sound like real people talking.
 - Reference characters and settings by their EXACT labels from the lists above whenever they appear.
 
 Respond ONLY with valid JSON matching this schema:

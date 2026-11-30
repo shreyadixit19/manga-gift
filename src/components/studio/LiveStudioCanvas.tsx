@@ -6,6 +6,7 @@ import {
   BookOpen,
   Layers,
   Loader2,
+  Plus,
   RefreshCw,
   Sparkles,
   Users,
@@ -22,7 +23,7 @@ import { SettingPreviewWidget } from '@/components/chat/widgets/SettingPreviewWi
 interface LiveStudioCanvasProps {
   project: StorybookProject;
   onProjectUpdate: (project: StorybookProject) => void;
-  onStartGenerate: () => void;
+  onStartGenerate: (onlyPending?: boolean) => void;
 }
 
 export function LiveStudioCanvas({
@@ -34,10 +35,53 @@ export function LiveStudioCanvas({
     project.panels.length > 0 ? 'panels' : 'cast'
   );
   const [regenId, setRegenId] = useState<string | null>(null);
+  const [addingPanel, setAddingPanel] = useState(false);
   const [dedication, setDedication] = useState(project.dedication || '');
   const [savingDedication, setSavingDedication] = useState(false);
 
   const readyPanels = project.panels.filter((p) => p.status === 'ready');
+
+  const handleAddExtraPanel = async () => {
+    if (project.panels.length >= 16 || addingPanel) return;
+    setAddingPanel(true);
+    try {
+      const nextNum = project.panels.length + 1;
+      const nextPanels = [
+        ...project.panels,
+        {
+          sceneDescription: `Panel ${nextNum}: Continue the story with ${project.characters.map((c) => c.label).join(' and ') || 'our characters'}.`,
+          cameraNote: 'Medium two-shot',
+          characterIds: project.characters.slice(0, 2).map((c) => c.id),
+          settingId: project.settings[0]?.id ?? null,
+          imageUrl: null,
+          bubbles: [
+            {
+              speakerCharacterId: project.characters[0]?.id ?? null,
+              speakerLabel: project.characters[0]?.label,
+              bubbleType: 'speech' as const,
+              text: `Line for panel ${nextNum}`,
+              anchorX: 28,
+              anchorY: 20,
+              tailTargetX: 36,
+              tailTargetY: 44,
+            },
+          ],
+          status: 'draft' as const,
+        },
+      ];
+      const res = await fetch(`/api/projects/${project.id}/panels`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panels: nextPanels }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        onProjectUpdate(data.project);
+      }
+    } finally {
+      setAddingPanel(false);
+    }
+  };
 
   const handleBubblesChange = async (
     panel: PanelItem,
@@ -227,21 +271,36 @@ export function LiveStudioCanvas({
               </div>
             ) : (
               <>
-                {readyPanels.length < project.panels.length && (
-                  <div className="flex items-center justify-between rounded-sm border border-[var(--ink)] bg-[var(--paper-card)] px-3 py-2">
-                    <span className="text-xs font-medium text-[var(--ink-muted)]">
-                      {project.panels.length} panels ready to illustrate
-                    </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--ink)] bg-[var(--paper-card)] px-3 py-2">
+                  <span className="text-xs font-semibold text-[var(--ink)]">
+                    Generated Panels: {readyPanels.length} / {project.panels.length}
+                  </span>
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={onStartGenerate}
-                      className="manga-btn-primary inline-flex items-center gap-1 rounded-sm px-3 py-1 text-xs font-semibold"
+                      disabled={addingPanel || project.panels.length >= 16}
+                      onClick={handleAddExtraPanel}
+                      className="manga-btn-secondary inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-xs font-semibold disabled:opacity-50"
                     >
-                      <Sparkles className="h-3 w-3" />
-                      Generate All
+                      {addingPanel ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Plus className="h-3 w-3" />
+                      )}
+                      Add Panel
                     </button>
+                    {readyPanels.length < project.panels.length && (
+                      <button
+                        type="button"
+                        onClick={() => onStartGenerate(readyPanels.length > 0)}
+                        className="manga-btn-primary inline-flex items-center gap-1 rounded-sm px-3 py-1 text-xs font-semibold"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        {readyPanels.length > 0 ? 'Generate New Panels' : 'Generate All'}
+                      </button>
+                    )}
                   </div>
-                )}
+                </div>
 
                 {project.panels.map((panel, idx) => (
                   <div

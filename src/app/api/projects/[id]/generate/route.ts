@@ -4,10 +4,13 @@ import { generateSinglePanel } from '@/lib/ai/director';
 import { getBlobStorage, getProjectRepository } from '@/lib/storage';
 
 export async function POST(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id: projectId } = await context.params;
+  const url = new URL(req.url);
+  const onlyPending = url.searchParams.get('onlyPending') === 'true';
+
   const repo = getProjectRepository();
   const blob = getBlobStorage();
   const ai = getAIProvider();
@@ -39,11 +42,14 @@ export async function POST(
       };
 
       try {
-        const total = project.panels.length;
+        const targetPanels = onlyPending
+          ? project.panels.filter((p) => p.status !== 'ready' || !p.imageUrl)
+          : project.panels;
+        const total = targetPanels.length;
         send('start', { total, projectId });
 
         for (let i = 0; i < total; i++) {
-          const panel = project.panels[i];
+          const panel = targetPanels[i];
           send('panel_start', {
             panelId: panel.id,
             index: i,

@@ -87,18 +87,26 @@ export function StudioWorkspace({
     }
   };
 
-  const handleStartGenerate = async () => {
+  const handleStartGenerate = async (onlyPending = false) => {
     if (generating.active || project.panels.length === 0) return;
+
+    const pendingCount = onlyPending
+      ? project.panels.filter((p) => p.status !== 'ready' || !p.imageUrl).length
+      : project.panels.length;
+    if (pendingCount === 0) return;
 
     setGenerating({
       active: true,
       completed: 0,
-      total: project.panels.length,
+      total: pendingCount,
       currentIndex: 0,
     });
 
     try {
-      const res = await fetch(`/api/projects/${project.id}/generate`, {
+      const url = onlyPending
+        ? `/api/projects/${project.id}/generate?onlyPending=true`
+        : `/api/projects/${project.id}/generate`;
+      const res = await fetch(url, {
         method: 'POST',
       });
       if (!res.ok || !res.body) {
@@ -326,9 +334,9 @@ export function StudioWorkspace({
                     setProject(p);
                     setTitleInput(p.title);
                   }}
-                  onStartGenerate={() => {
+                  onStartGenerate={(onlyPending) => {
                     setCanvasDrawerOpen(false);
-                    void handleStartGenerate();
+                    void handleStartGenerate(onlyPending);
                   }}
                 />
               </div>
