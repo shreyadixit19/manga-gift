@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #FAF7F2;
+  --paper-warm: #F2ECE1;
+  --paper-card: #FFFDF9;
+  --ink: #141413;
+  --ink-muted: #5C574F;
+  --ink-soft: #8A8378;
+  --stamp: #D93829;
+  --stamp-dark: #B52A1D;
+  --moss: #2F6F5E;
+  --gold: #C88A2E;
+  --border-ink: #141413;
+  --border-soft: #DCD4C6;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    background-color: var(--paper);
+    color: var(--ink);
+    background-image: radial-gradient(rgba(20, 20, 19, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif), Georgia, serif;
+  }
+
+  .font-comic {
+    font-family: var(--font-comic), "Comic Sans MS", cursive, sans-serif;
+  }
+}
+
+/* Tactile ink-press editorial card and button utilities */
+.manga-frame {
+  background: var(--paper-card);
+  border: 2px solid var(--border-ink);
+  box-shadow: 4px 4px 0px var(--border-ink);
+}
+
+.manga-frame-sm {
+  background: var(--paper-card);
+  border: 1.5px solid var(--border-ink);
+  box-shadow: 2.5px 2.5px 0px var(--border-ink);
+}
+
+.manga-btn-primary {
+  background: var(--stamp);
+  color: #FFFDF9;
+  border: 2px solid var(--border-ink);
+  box-shadow: 3px 3px 0px var(--border-ink);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.manga-btn-primary:hover:not(:disabled) {
+  background: var(--stamp-dark);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--border-ink);
+}
+
+.manga-btn-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--border-ink);
+}
+
+.manga-btn-secondary {
+  background: var(--paper-card);
+  color: var(--ink);
+  border: 1.5px solid var(--border-ink);
+  box-shadow: 2.5px 2.5px 0px var(--border-ink);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.manga-btn-secondary:hover:not(:disabled) {
+  background: var(--paper-warm);
+  transform: translate(-1px, -1px);
+  box-shadow: 3.5px 3.5px 0px var(--border-ink);
+}
+
+.manga-btn-secondary:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1px 1px 0px var(--border-ink);
+}
+
+/* Book spine shadow for two-page desktop spreads */
+.book-spine-left {
+  background: linear-gradient(90deg, transparent 88%, rgba(20, 20, 19, 0.14) 100%);
+}
+
+.book-spine-right {
+  background: linear-gradient(270deg, transparent 88%, rgba(20, 20, 19, 0.14) 100%);
+}
+
+/* Smooth page flip entrance */
+@keyframes pageTurnIn {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-page-turn {
+  animation: pageTurnIn 220ms ease-out;
+}
+
+/* Print-ready PDF Export styles */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.4in;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+}
+
+.print-only {
+  display: none;
+}
