@@ -241,15 +241,74 @@ export class GeminiAIProvider implements MangaAIProvider {
   private readonly ai: GoogleGenAI;
   private readonly textModel: string;
   private readonly imageModel: string;
+  private readonly imageSize: string;
 
   constructor(params: {
     apiKey: string;
     textModel?: string;
     imageModel?: string;
+    imageSize?: string;
   }) {
     this.ai = new GoogleGenAI({ apiKey: params.apiKey });
     this.textModel = params.textModel || 'gemini-3.5-flash';
-    this.imageModel = params.imageModel || 'gemini-3.1-flash-image';
+    this.imageModel = params.imageModel || 'gemini-3-pro-image';
+    this.imageSize = params.imageSize || '2K';
+  }
+
+  private async generateImageWithFallback(
+    parts: Array<{ inlineData: { mimeType: string; data: string } } | { text: string }>,
+    aspectRatio: '1:1' | '4:3'
+  ) {
+    try {
+      return await withRetry(() =>
+        this.ai.models.generateContent({
+          model: this.imageModel,
+          contents: [{ role: 'user', parts }],
+          config: {
+            responseModalities: ['IMAGE'],
+            imageConfig: {
+              aspectRatio,
+              imageSize: this.imageSize,
+            },
+          },
+        })
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/imageSize|image_size|imageConfig|image_config|INVALID_ARGUMENT|400|not supported|unknown name|unrecognized/i.test(msg)) {
+        throw err;
+      }
+      // Graceful fallback for older image models that reject imageConfig.imageSize
+      try {
+        return await withRetry(() =>
+          this.ai.models.generateContent({
+            model: this.imageModel,
+            contents: [{ role: 'user', parts }],
+            config: {
+              responseModalities: ['IMAGE'],
+              imageConfig: {
+                aspectRatio,
+              },
+            },
+          })
+        );
+      } catch (fallbackErr) {
+        const fallbackMsg =
+          fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
+        if (!/imageConfig|image_config|aspectRatio|aspect_ratio|INVALID_ARGUMENT|400|not supported|unknown name|unrecognized/i.test(fallbackMsg)) {
+          throw fallbackErr;
+        }
+        return await withRetry(() =>
+          this.ai.models.generateContent({
+            model: this.imageModel,
+            contents: [{ role: 'user', parts }],
+            config: {
+              responseModalities: ['IMAGE'],
+            },
+          })
+        );
+      }
+    }
   }
 
   private extractImageFromResponse(response: {
@@ -316,27 +375,17 @@ export class GeminiAIProvider implements MangaAIProvider {
       retryFeedback: params.retryFeedback,
     });
 
-    const imageResp = await withRetry(() =>
-      this.ai.models.generateContent({
-        model: this.imageModel,
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: params.image.mimeType,
-                  data: params.image.buffer.toString('base64'),
-                },
-              },
-              { text: prompt },
-            ],
+    const imageResp = await this.generateImageWithFallback(
+      [
+        {
+          inlineData: {
+            mimeType: params.image.mimeType,
+            data: params.image.buffer.toString('base64'),
           },
-        ],
-        config: {
-          responseModalities: ['IMAGE'],
         },
-      })
+        { text: prompt },
+      ],
+      '1:1'
     );
 
     const generated = this.extractImageFromResponse(imageResp);
@@ -383,27 +432,17 @@ export class GeminiAIProvider implements MangaAIProvider {
       retryFeedback: params.retryFeedback,
     });
 
-    const imageResp = await withRetry(() =>
-      this.ai.models.generateContent({
-        model: this.imageModel,
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                inlineData: {
-                  mimeType: params.image.mimeType,
-                  data: params.image.buffer.toString('base64'),
-                },
-              },
-              { text: prompt },
-            ],
+    const imageResp = await this.generateImageWithFallback(
+      [
+        {
+          inlineData: {
+            mimeType: params.image.mimeType,
+            data: params.image.buffer.toString('base64'),
           },
-        ],
-        config: {
-          responseModalities: ['IMAGE'],
         },
-      })
+        { text: prompt },
+      ],
+      '4:3'
     );
 
     const generated = this.extractImageFromResponse(imageResp);
@@ -449,7 +488,14 @@ export class GeminiAIProvider implements MangaAIProvider {
     totalPanels: number;
   }): Promise<ImageInput> {
     const legend = params.references.map(
-      (r, idx) => `Reference Image ${idx + 1}: ${r.role === 'setting' ? 'Setting' : 'Character'} "${r.label}"`
+      (r, idx) =>
+        `Reference Image ${idx + 1}: ${
+          r.role === 'setting'
+            ? 'Setting'
+            : r.role === 'cast-sheet'
+            ? 'Cast Reference Sheet'
+            : 'Character'
+        } "${r.label}"`
     );
 
     const prompt = buildPanelGenerationPrompt({
@@ -473,15 +519,7 @@ export class GeminiAIProvider implements MangaAIProvider {
     }));
     parts.push({ text: prompt });
 
-    const response = await withRetry(() =>
-      this.ai.models.generateContent({
-        model: this.imageModel,
-        contents: [{ role: 'user', parts }],
-        config: {
-          responseModalities: ['IMAGE'],
-        },
-      })
-    );
+    const response = await this.generateImageWithFallback(parts, '4:3');
 
     return this.extractImageFromResponse(response);
   }

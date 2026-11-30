@@ -1,7 +1,14 @@
-export type ArtStyle = 'bw-manga' | 'color-anime';
+export type ArtStyle = 'color-anime' | 'bw-manga';
 export type ReadingDirection = 'ltr' | 'rtl';
 export type ReaderLayout = 'storybook' | 'manga-grid';
 export type BubbleType = 'speech' | 'thought' | 'shout' | 'narration';
+
+export interface UserAccount {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
 
 export type DirectorPhase =
   | 'welcome'
@@ -106,6 +113,7 @@ export interface PanelItem {
 
 export interface StorybookProject {
   id: string;
+  ownerId: string | null;
   title: string;
   dedication: string;
   artStyle: ArtStyle;
@@ -125,6 +133,7 @@ export interface StorybookProject {
 
 export interface ProjectSummary {
   id: string;
+  ownerId: string | null;
   title: string;
   artStyle: ArtStyle;
   phase: DirectorPhase;

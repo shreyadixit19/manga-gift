@@ -9,9 +9,11 @@ import type {
   SettingAsset,
   SpeechBubble,
   StorybookProject,
+  UserAccount,
 } from '@/types/storybook';
 
 export interface CreateProjectInput {
+  ownerId?: string | null;
   title?: string;
   dedication?: string;
   artStyle?: ArtStyle;
@@ -19,6 +21,7 @@ export interface CreateProjectInput {
 }
 
 export interface UpdateProjectInput {
+  ownerId?: string | null;
   title?: string;
   dedication?: string;
   artStyle?: ArtStyle;
@@ -30,13 +33,32 @@ export interface UpdateProjectInput {
   phase?: DirectorPhase;
 }
 
+export interface UserWithPasswordHash extends UserAccount {
+  passwordHash: string;
+}
+
 export interface ProjectRepository {
-  listProjects(): ProjectSummary[];
+  // User & Session management
+  createUser(input: {
+    email: string;
+    displayName: string;
+    passwordHash: string;
+  }): UserAccount;
+  getUserByEmail(email: string): UserWithPasswordHash | null;
+  getUserById(userId: string): UserAccount | null;
+  createSession(userId: string, token: string, expiresAt: string): void;
+  getSessionUser(token: string): UserAccount | null;
+  deleteSession(token: string): void;
+  claimGuestProjects(userId: string, projectIds?: string[]): number;
+
+  // Projects
+  listProjects(ownerId?: string | null): ProjectSummary[];
   createProject(input?: CreateProjectInput): StorybookProject;
   getProject(projectId: string): StorybookProject | null;
   updateProject(projectId: string, patch: UpdateProjectInput): StorybookProject | null;
   deleteProject(projectId: string): boolean;
 
+  // Characters & Settings
   addCharacter(character: CharacterAsset): CharacterAsset;
   updateCharacter(
     projectId: string,
@@ -53,6 +75,7 @@ export interface ProjectRepository {
   ): SettingAsset | null;
   deleteSetting(projectId: string, settingId: string): boolean;
 
+  // Panels & Messages
   replacePanels(projectId: string, panels: PanelItem[]): PanelItem[];
   updatePanel(
     projectId: string,

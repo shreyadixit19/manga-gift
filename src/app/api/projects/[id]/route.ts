@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAIMode } from '@/lib/ai';
+import { canUserAccessProject, getCurrentUser } from '@/lib/auth';
 import { getBlobStorage, getProjectRepository } from '@/lib/storage';
 
 const patchProjectSchema = z.object({
@@ -35,9 +36,22 @@ export async function PATCH(
 ) {
   try {
     const { id } = await context.params;
+    const repo = getProjectRepository();
+    const existing = repo.getProject(id);
+    if (!existing) {
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+    }
+
+    const user = await getCurrentUser();
+    if (!canUserAccessProject(existing, user)) {
+      return NextResponse.json(
+        { error: 'You do not have permission to edit this storybook.' },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const parsed = patchProjectSchema.parse(body);
-    const repo = getProjectRepository();
     const project = repo.updateProject(id, parsed);
     if (!project) {
       return NextResponse.json({ error: 'Project not found' }, { status: 404 });
@@ -57,6 +71,19 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   const repo = getProjectRepository();
+  const existing = repo.getProject(id);
+  if (!existing) {
+    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+  }
+
+  const user = await getCurrentUser();
+  if (!canUserAccessProject(existing, user)) {
+    return NextResponse.json(
+      { error: 'You do not have permission to delete this storybook.' },
+      { status: 403 }
+    );
+  }
+
   const blob = getBlobStorage();
   const deleted = repo.deleteProject(id);
   if (!deleted) {

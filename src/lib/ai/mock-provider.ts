@@ -56,10 +56,62 @@ function wrapLines(text: string, maxChars: number, maxLines: number): string[] {
 }
 
 const ANIME_PALETTES = [
-  { bg: '#FBE8D3', accent: '#E07A5F', hair: '#2A2D43', coat: '#3D5A80', skin: '#FFE0C2' },
-  { bg: '#E3F2EC', accent: '#2A9D8F', hair: '#4A2C2A', coat: '#E76F51', skin: '#FCD5B5' },
-  { bg: '#EFE6F7', accent: '#6C5CE7', hair: '#1E272E', coat: '#F4A261', skin: '#FFE4CA' },
-  { bg: '#FDF3D7', accent: '#D93829', hair: '#3B2F2F', coat: '#264653', skin: '#F9D2B0' },
+  {
+    bgTop: '#FFF2DC',
+    bgBottom: '#FFD6BA',
+    accent: '#FF6B6B',
+    glow: '#FFE66D',
+    hair: '#24294A',
+    hairHi: '#5C6BC0',
+    eye: '#3B82F6',
+    coat: '#2563EB',
+    coatShade: '#1D4ED8',
+    shirt: '#FFFDF7',
+    skin: '#FFE0C4',
+    skinShade: '#F2BC94',
+  },
+  {
+    bgTop: '#DCFCE7',
+    bgBottom: '#BAE6FD',
+    accent: '#10B981',
+    glow: '#FEF08A',
+    hair: '#5C2C24',
+    hairHi: '#B45309',
+    eye: '#059669',
+    coat: '#EA580C',
+    coatShade: '#C2410C',
+    shirt: '#FFFBEB',
+    skin: '#FCD5B5',
+    skinShade: '#E9AF84',
+  },
+  {
+    bgTop: '#F3E8FF',
+    bgBottom: '#FBCFE8',
+    accent: '#8B5CF6',
+    glow: '#FDE68A',
+    hair: '#1E1B4B',
+    hairHi: '#7C3AED',
+    eye: '#7C3AED',
+    coat: '#DB2777',
+    coatShade: '#9D174D',
+    shirt: '#FFFDF9',
+    skin: '#FFE5CC',
+    skinShade: '#F0BD95',
+  },
+  {
+    bgTop: '#FEF9C3',
+    bgBottom: '#FED7AA',
+    accent: '#E11D48',
+    glow: '#FDE047',
+    hair: '#3F2723',
+    hairHi: '#92400E',
+    eye: '#D97706',
+    coat: '#0F766E',
+    coatShade: '#115E59',
+    shirt: '#FFFDF7',
+    skin: '#F9D2B0',
+    skinShade: '#E4AA7C',
+  },
 ];
 
 function renderMangaPortraitSvg(params: {
@@ -71,74 +123,130 @@ function renderMangaPortraitSvg(params: {
   const seed = hashString(`${params.label}-${params.attemptNumber}-${params.feedback || ''}`);
   const pal = ANIME_PALETTES[seed % ANIME_PALETTES.length];
   const isBW = params.artStyle === 'bw-manga';
-  const bg = isBW ? '#F8F5EE' : pal.bg;
+  const bgTop = isBW ? '#FAF8F3' : pal.bgTop;
+  const bgBottom = isBW ? '#EAE5DA' : pal.bgBottom;
   const hair = isBW ? '#181818' : pal.hair;
+  const hairHi = isBW ? '#525252' : pal.hairHi;
   const skin = isBW ? '#FFFFFF' : pal.skin;
+  const skinShade = isBW ? '#E5E2DC' : pal.skinShade;
   const coat = isBW ? '#2E2E2E' : pal.coat;
+  const coatShade = isBW ? '#1A1A1A' : pal.coatShade;
   const accent = isBW ? '#555555' : pal.accent;
+  const eyeColor = isBW ? '#262626' : pal.eye;
   const hasGlasses = /glass/i.test(params.feedback || '') || seed % 3 === 0;
-  const smileCurve = params.attemptNumber % 2 === 1 ? 'M 232 252 Q 256 276 280 252' : 'M 236 256 Q 256 266 276 256';
+  const smileCurve =
+    params.attemptNumber % 2 === 1
+      ? 'M 464 504 Q 512 552 560 504'
+      : 'M 472 512 Q 512 534 552 512';
   const hairVariant = params.attemptNumber % 3;
   const hairPath =
     hairVariant === 0
-      ? 'M 155 215 C 148 110, 210 75, 256 78 C 312 75, 364 115, 357 215 C 344 162, 314 140, 290 156 C 272 135, 240 135, 222 156 C 198 140, 168 162, 155 215 Z'
+      ? 'M 308 432 C 294 216, 420 144, 512 152 C 624 144, 730 226, 716 432 C 690 322, 628 280, 580 312 C 544 268, 480 268, 444 312 C 396 280, 334 322, 308 432 Z'
       : hairVariant === 1
-      ? 'M 145 250 C 138 100, 200 68, 256 74 C 312 68, 374 100, 367 250 C 345 190, 326 146, 295 144 C 275 162, 237 162, 217 144 C 186 146, 167 190, 145 250 Z'
-      : 'M 150 225 C 146 98, 218 66, 256 72 C 308 66, 366 105, 360 225 C 340 155, 305 130, 256 142 C 207 130, 172 155, 150 225 Z';
+      ? 'M 288 504 C 274 196, 400 132, 512 146 C 624 132, 750 196, 736 504 C 692 380, 652 292, 590 288 C 550 326, 474 326, 434 288 C 372 292, 332 380, 288 504 Z'
+      : 'M 298 450 C 290 192, 436 130, 512 142 C 616 130, 734 206, 722 450 C 682 310, 610 260, 512 284 C 414 260, 342 310, 298 450 Z';
 
-  return `<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  return `<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <pattern id="tone" width="8" height="8" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.2" fill="${isBW ? '#C8C3B8' : accent}" opacity="0.28"/>
+    <linearGradient id="portraitBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${bgTop}"/>
+      <stop offset="100%" stop-color="${bgBottom}"/>
+    </linearGradient>
+    <radialGradient id="auraGlow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="${isBW ? '#FFFFFF' : pal.glow}" stop-opacity="${isBW ? '0.65' : '0.78'}"/>
+      <stop offset="65%" stop-color="${isBW ? '#D6D1C6' : accent}" stop-opacity="${isBW ? '0.16' : '0.24'}"/>
+      <stop offset="100%" stop-color="${bgBottom}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coatGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${coat}"/>
+      <stop offset="100%" stop-color="${coatShade}"/>
+    </linearGradient>
+    <linearGradient id="irisGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141413"/>
+      <stop offset="55%" stop-color="${eyeColor}"/>
+      <stop offset="100%" stop-color="${isBW ? '#737373' : pal.glow}"/>
+    </linearGradient>
+    <pattern id="tone" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.8" fill="${isBW ? '#B9B4A9' : accent}" opacity="0.26"/>
     </pattern>
   </defs>
-  <rect width="512" height="512" fill="${bg}"/>
-  <circle cx="256" cy="240" r="185" fill="url(#tone)"/>
-  <!-- Speed lines -->
-  <g stroke="${isBW ? '#141413' : accent}" stroke-width="1.5" opacity="0.18">
-    <line x1="20" y1="30" x2="110" y2="120"/>
-    <line x1="492" y1="30" x2="402" y2="120"/>
-    <line x1="15" y1="440" x2="110" y2="360"/>
-    <line x1="497" y1="440" x2="402" y2="360"/>
+  <rect width="1024" height="1024" fill="url(#portraitBg)"/>
+  <circle cx="512" cy="480" r="420" fill="url(#auraGlow)"/>
+  <circle cx="512" cy="480" r="365" fill="url(#tone)"/>
+  <!-- Glowing anime bokeh & sparkles -->
+  ${
+    !isBW
+      ? `<g opacity="0.72">
+          <circle cx="195" cy="230" r="34" fill="#FFFFFF" opacity="0.45"/>
+          <circle cx="838" cy="260" r="46" fill="${pal.glow}" opacity="0.42"/>
+          <circle cx="170" cy="700" r="28" fill="${pal.glow}" opacity="0.4"/>
+          <circle cx="860" cy="640" r="30" fill="#FFFFFF" opacity="0.48"/>
+          <path d="M 190 320 L 200 344 L 224 354 L 200 364 L 190 388 L 180 364 L 156 354 L 180 344 Z" fill="#FFFFFF"/>
+          <path d="M 824 190 L 832 210 L 852 218 L 832 226 L 824 246 L 816 226 L 796 218 L 816 210 Z" fill="#FFFFFF"/>
+        </g>`
+      : ''
+  }
+  <!-- Dynamic speed lines -->
+  <g stroke="${isBW ? '#141413' : accent}" stroke-width="2.5" opacity="0.2">
+    <line x1="36" y1="54" x2="215" y2="232"/>
+    <line x1="988" y1="54" x2="809" y2="232"/>
+    <line x1="28" y1="880" x2="215" y2="720"/>
+    <line x1="996" y1="880" x2="809" y2="720"/>
   </g>
-  <!-- Shoulders / Jacket -->
-  <path d="M 116 480 C 122 365, 185 330, 256 330 C 327 330, 390 365, 396 480 Z" fill="${coat}" stroke="#141413" stroke-width="6"/>
-  <path d="M 218 330 L 256 396 L 294 330 Z" fill="${isBW ? '#FAF7F2' : '#FFFFFF'}" stroke="#141413" stroke-width="5"/>
-  <!-- Neck -->
-  <rect x="232" y="294" width="48" height="52" rx="18" fill="${skin}" stroke="#141413" stroke-width="5"/>
+  <!-- Shoulders / Anime Jacket -->
+  <path d="M 224 964 C 236 732, 366 660, 512 660 C 658 660, 788 732, 800 964 Z" fill="url(#coatGrad)" stroke="#141413" stroke-width="10"/>
+  <!-- Cel-shading collar & lapels -->
+  <path d="M 432 660 L 512 796 L 592 660 Z" fill="${isBW ? '#FAF7F2' : pal.shirt}" stroke="#141413" stroke-width="8"/>
+  <path d="M 396 672 L 480 820 L 444 664 Z" fill="${accent}" stroke="#141413" stroke-width="6"/>
+  <path d="M 628 672 L 544 820 L 580 664 Z" fill="${accent}" stroke="#141413" stroke-width="6"/>
+  <!-- Neck + cel shadow -->
+  <rect x="462" y="586" width="100" height="106" rx="34" fill="${skin}" stroke="#141413" stroke-width="9"/>
+  <path d="M 468 618 Q 512 652 556 618 L 556 592 L 468 592 Z" fill="${skinShade}" opacity="0.8"/>
   <!-- Face -->
-  <path d="M 176 196 C 176 130, 336 130, 336 196 C 336 270, 294 312, 256 312 C 218 312, 176 270, 176 196 Z" fill="${skin}" stroke="#141413" stroke-width="6"/>
-  <!-- Manga Eyes -->
-  <ellipse cx="220" cy="210" rx="16" ry="20" fill="#141413"/>
-  <ellipse cx="292" cy="210" rx="16" ry="20" fill="#141413"/>
-  <circle cx="215" cy="202" r="6" fill="#FFFFFF"/>
-  <circle cx="287" cy="202" r="6" fill="#FFFFFF"/>
-  <circle cx="225" cy="218" r="3" fill="#FFFFFF"/>
-  <circle cx="297" cy="218" r="3" fill="#FFFFFF"/>
-  <!-- Blush lines -->
-  <g stroke="${isBW ? '#888' : '#E07A5F'}" stroke-width="2.5" opacity="0.65">
-    <line x1="194" y1="236" x2="202" y2="244"/>
-    <line x1="202" y1="236" x2="210" y2="244"/>
-    <line x1="302" y1="236" x2="310" y2="244"/>
-    <line x1="310" y1="236" x2="318" y2="244"/>
+  <path d="M 350 392 C 350 258, 674 258, 674 392 C 674 542, 588 626, 512 626 C 436 626, 350 542, 350 392 Z" fill="${skin}" stroke="#141413" stroke-width="10"/>
+  <!-- Luminous anime eyes -->
+  <ellipse cx="438" cy="420" rx="34" ry="42" fill="#FFFFFF" stroke="#141413" stroke-width="6"/>
+  <ellipse cx="586" cy="420" rx="34" ry="42" fill="#FFFFFF" stroke="#141413" stroke-width="6"/>
+  <ellipse cx="438" cy="424" rx="26" ry="34" fill="url(#irisGrad)"/>
+  <ellipse cx="586" cy="424" rx="26" ry="34" fill="url(#irisGrad)"/>
+  <ellipse cx="438" cy="424" rx="12" ry="16" fill="#141413"/>
+  <ellipse cx="586" cy="424" rx="12" ry="16" fill="#141413"/>
+  <circle cx="426" cy="404" r="12" fill="#FFFFFF"/>
+  <circle cx="574" cy="404" r="12" fill="#FFFFFF"/>
+  <circle cx="450" cy="442" r="6" fill="#FFFFFF"/>
+  <circle cx="598" cy="442" r="6" fill="#FFFFFF"/>
+  <!-- Upper eyelashes -->
+  <path d="M 398 394 Q 438 368 476 392" fill="none" stroke="#141413" stroke-width="9" stroke-linecap="round"/>
+  <path d="M 548 392 Q 586 368 626 394" fill="none" stroke="#141413" stroke-width="9" stroke-linecap="round"/>
+  <!-- Warm anime cheek blush -->
+  <ellipse cx="394" cy="476" rx="26" ry="12" fill="${isBW ? '#CCCCCC' : '#FF8FA3'}" opacity="0.45"/>
+  <ellipse cx="630" cy="476" rx="26" ry="12" fill="${isBW ? '#CCCCCC' : '#FF8FA3'}" opacity="0.45"/>
+  <g stroke="${isBW ? '#777777' : '#FF5C8A'}" stroke-width="4" opacity="0.65">
+    <line x1="382" y1="470" x2="394" y2="484"/>
+    <line x1="398" y1="470" x2="410" y2="484"/>
+    <line x1="614" y1="470" x2="626" y2="484"/>
+    <line x1="630" y1="470" x2="642" y2="484"/>
   </g>
   ${
     hasGlasses
-      ? `<g fill="none" stroke="#141413" stroke-width="4.5">
-          <rect x="192" y="190" width="54" height="38" rx="10"/>
-          <rect x="266" y="190" width="54" height="38" rx="10"/>
-          <line x1="246" y1="208" x2="266" y2="208"/>
+      ? `<g fill="none" stroke="#141413" stroke-width="8">
+          <rect x="382" y="378" width="110" height="78" rx="20" fill="#FFFFFF" fill-opacity="0.16"/>
+          <rect x="532" y="378" width="110" height="78" rx="20" fill="#FFFFFF" fill-opacity="0.16"/>
+          <line x1="492" y1="416" x2="532" y2="416"/>
          </g>`
       : ''
   }
   <!-- Nose & Smile -->
-  <path d="M 254 226 L 250 238 L 258 240" fill="none" stroke="#141413" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="${smileCurve}" fill="none" stroke="#141413" stroke-width="4.5" stroke-linecap="round"/>
-  <!-- Hair -->
-  <path d="${hairPath}" fill="${hair}" stroke="#141413" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M 508 452 L 500 476 L 516 480" fill="none" stroke="#141413" stroke-width="6" stroke-linecap="round"/>
+  <path d="${smileCurve}" fill="none" stroke="#141413" stroke-width="8" stroke-linecap="round"/>
+  <!-- Stylized Anime Hair + Glossy Specular Highlight Halo -->
+  <path d="${hairPath}" fill="${hair}" stroke="#141413" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M 366 254 Q 440 210 512 224 Q 584 210 658 254" fill="none" stroke="${hairHi}" stroke-width="16" stroke-linecap="round" opacity="0.82"/>
+  <path d="M 404 248 Q 456 226 500 236" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
+  <path d="M 544 236 Q 588 226 626 248" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.65"/>
   <!-- Subtle stamp mark -->
-  <rect x="434" y="434" width="44" height="44" rx="4" fill="none" stroke="#D93829" stroke-width="3" opacity="0.75"/>
-  <text x="456" y="462" text-anchor="middle" fill="#D93829" font-family="serif" font-size="18" font-weight="bold" opacity="0.75">v${params.attemptNumber}</text>
+  <rect x="886" y="886" width="84" height="84" rx="8" fill="none" stroke="#D93829" stroke-width="5" opacity="0.78"/>
+  <text x="928" y="942" text-anchor="middle" fill="#D93829" font-family="serif" font-size="34" font-weight="bold" opacity="0.78">v${params.attemptNumber}</text>
 </svg>`;
 }
 
@@ -149,46 +257,65 @@ function renderSettingSvg(params: {
 }): string {
   const seed = hashString(`${params.label}-${params.attemptNumber}`);
   const isBW = params.artStyle === 'bw-manga';
-  const skyTop = isBW ? '#ECE8DE' : seed % 2 === 0 ? '#FCE3C3' : '#CBE5F6';
-  const skyBottom = isBW ? '#FAF7F2' : '#FFF7EA';
-  const buildingA = isBW ? '#D6D1C6' : '#E9C46A';
-  const buildingB = isBW ? '#BDB7AA' : '#8AB17D';
-  const road = isBW ? '#E3DFD5' : '#D5CFC2';
+  const skyTop = isBW ? '#E8E4DA' : seed % 2 === 0 ? '#60A5FA' : '#FB923C';
+  const skyMid = isBW ? '#F4F1EA' : seed % 2 === 0 ? '#BAE6FD' : '#FDE68A';
+  const skyBottom = isBW ? '#FAF7F2' : '#FFF7ED';
+  const buildingA = isBW ? '#D6D1C6' : '#F59E0B';
+  const buildingB = isBW ? '#BDB7AA' : '#10B981';
+  const foliageA = isBW ? '#A3A098' : '#22C55E';
+  const foliageB = isBW ? '#7F7C75' : '#15803D';
+  const ground = isBW ? '#DFDBD1' : '#E7D5B9';
 
-  return `<svg width="768" height="512" viewBox="0 0 768 512" xmlns="http://www.w3.org/2000/svg">
+  return `<svg width="1024" height="768" viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${skyTop}"/>
+      <stop offset="55%" stop-color="${skyMid}"/>
       <stop offset="100%" stop-color="${skyBottom}"/>
     </linearGradient>
-    <pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse">
-      <circle cx="3" cy="3" r="1.4" fill="#141413" opacity="0.14"/>
+    <linearGradient id="sunbeam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB" stop-opacity="${isBW ? '0.2' : '0.52'}"/>
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="ht" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.6" fill="#141413" opacity="0.12"/>
     </pattern>
   </defs>
-  <rect width="768" height="512" fill="url(#sky)"/>
-  <circle cx="${160 + (seed % 420)}" cy="115" r="46" fill="${isBW ? '#FFFFFF' : '#F4A261'}" stroke="#141413" stroke-width="3"/>
-  <!-- Clouds -->
-  <path d="M 80 120 Q 120 86 165 112 Q 205 94 235 124 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3"/>
-  <path d="M 520 140 Q 565 102 618 130 Q 655 116 690 144 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3"/>
-  <!-- Distant skyline -->
-  <rect x="40" y="210" width="160" height="170" fill="${buildingA}" stroke="#141413" stroke-width="4"/>
-  <rect x="190" y="165" width="150" height="215" fill="${buildingB}" stroke="#141413" stroke-width="4"/>
-  <rect x="440" y="185" width="170" height="195" fill="${buildingA}" stroke="#141413" stroke-width="4"/>
-  <rect x="595" y="220" width="135" height="160" fill="${buildingB}" stroke="#141413" stroke-width="4"/>
-  <!-- Windows -->
-  <g fill="#FAF7F2" stroke="#141413" stroke-width="2.5">
-    <rect x="66" y="240" width="38" height="44"/>
-    <rect x="128" y="240" width="38" height="44"/>
-    <rect x="220" y="198" width="36" height="44"/>
-    <rect x="276" y="198" width="36" height="44"/>
-    <rect x="470" y="216" width="42" height="48"/>
-    <rect x="536" y="216" width="42" height="48"/>
+  <rect width="1024" height="768" fill="url(#sky)"/>
+  <!-- Glowing sun + clouds -->
+  <circle cx="${210 + (seed % 560)}" cy="145" r="64" fill="${isBW ? '#FFFFFF' : '#FDE047'}" stroke="#141413" stroke-width="4"/>
+  <path d="M 90 155 Q 150 104 220 142 Q 280 112 330 160 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3.5"/>
+  <path d="M 670 170 Q 740 118 815 156 Q 875 130 935 176 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3.5"/>
+  <!-- Scenic sunbeam wash -->
+  <polygon points="180,0 440,0 820,768 420,768" fill="url(#sunbeam)"/>
+  <!-- Lush anime trees behind cafe buildings -->
+  <circle cx="140" cy="370" r="95" fill="${foliageB}" stroke="#141413" stroke-width="4"/>
+  <circle cx="210" cy="340" r="80" fill="${foliageA}" stroke="#141413" stroke-width="4"/>
+  <circle cx="885" cy="355" r="92" fill="${foliageB}" stroke="#141413" stroke-width="4"/>
+  <circle cx="815" cy="330" r="78" fill="${foliageA}" stroke="#141413" stroke-width="4"/>
+  <!-- Cozy sunlit cafe & architecture -->
+  <rect x="85" y="290" width="235" height="255" fill="${buildingA}" stroke="#141413" stroke-width="5"/>
+  <rect x="305" y="245" width="390" height="300" fill="${isBW ? '#E8E4DA' : '#FFF3E0'}" stroke="#141413" stroke-width="5"/>
+  <rect x="690" y="280" width="245" height="265" fill="${buildingB}" stroke="#141413" stroke-width="5"/>
+  <!-- Cafe awning -->
+  <path d="M 290 320 L 710 320 L 690 370 L 310 370 Z" fill="${isBW ? '#4A4A4A' : '#E11D48'}" stroke="#141413" stroke-width="5"/>
+  <!-- Warm glowing cafe windows -->
+  <g stroke="#141413" stroke-width="4">
+    <rect x="340" y="388" width="145" height="125" rx="6" fill="${isBW ? '#FAF7F2' : '#FEF3C7'}"/>
+    <rect x="515" y="388" width="145" height="125" rx="6" fill="${isBW ? '#FAF7F2' : '#FEF3C7'}"/>
+    <rect x="125" y="335" width="66" height="80" fill="${isBW ? '#FAF7F2' : '#E0F2FE'}"/>
+    <rect x="215" y="335" width="66" height="80" fill="${isBW ? '#FAF7F2' : '#E0F2FE'}"/>
+    <rect x="735" y="330" width="70" height="82" fill="${isBW ? '#FAF7F2' : '#E0F2FE'}"/>
+    <rect x="828" y="330" width="70" height="82" fill="${isBW ? '#FAF7F2' : '#E0F2FE'}"/>
   </g>
-  <!-- Ground perspective -->
-  <rect x="0" y="370" width="768" height="142" fill="${road}" stroke="#141413" stroke-width="4"/>
-  <rect x="0" y="370" width="768" height="142" fill="url(#ht)"/>
-  <line x1="384" y1="370" x2="180" y2="512" stroke="#141413" stroke-width="3" opacity="0.4"/>
-  <line x1="384" y1="370" x2="588" y2="512" stroke="#141413" stroke-width="3" opacity="0.4"/>
+  <!-- Ground plaza perspective -->
+  <rect x="0" y="540" width="1024" height="228" fill="${ground}" stroke="#141413" stroke-width="5"/>
+  <rect x="0" y="540" width="1024" height="228" fill="url(#ht)"/>
+  <line x1="512" y1="540" x2="180" y2="768" stroke="#141413" stroke-width="3.5" opacity="0.35"/>
+  <line x1="512" y1="540" x2="844" y2="768" stroke="#141413" stroke-width="3.5" opacity="0.35"/>
+  <!-- Cafe patio table -->
+  <ellipse cx="512" cy="665" rx="82" ry="20" fill="${isBW ? '#A3A098' : '#92400E'}" stroke="#141413" stroke-width="4"/>
+  <rect x="502" y="675" width="20" height="62" fill="#451A03" stroke="#141413" stroke-width="3"/>
 </svg>`;
 }
 
@@ -201,53 +328,148 @@ function renderPanelSvg(params: {
 }): string {
   const isBW = params.artStyle === 'bw-manga';
   const seed = hashString(`${params.panel.id}-${params.panel.sceneDescription}`);
-  const sky = isBW ? '#F4F1EA' : seed % 2 === 0 ? '#FCEBD6' : '#DCEEF5';
-  const ground = isBW ? '#E3DFD6' : '#E7DEC8';
+  const skyTop = isBW ? '#EBE7DE' : seed % 2 === 0 ? '#38BDF8' : '#FB923C';
+  const skyBottom = isBW ? '#FAF7F2' : seed % 2 === 0 ? '#FEF3C7' : '#FFEDD5';
+  const wallColor = isBW ? '#E3DFD6' : '#FFF7ED';
+  const floorTop = isBW ? '#D6D2C8' : '#D6B692';
+  const floorBottom = isBW ? '#C4BFB4' : '#B88D63';
+  const foliageA = isBW ? '#A8A49B' : '#22C55E';
+  const foliageB = isBW ? '#858279' : '#15803D';
   const cast = params.characters.slice(0, 3);
-  const sceneLines = wrapLines(params.panel.sceneDescription, 42, 2);
+  const sceneLines = wrapLines(params.panel.sceneDescription, 56, 2);
 
+  // Full-body / 3/4 characters standing/sitting naturally ON the floor inside the setting with grounded cast shadows
   const charSvgs = cast
     .map((ch, idx) => {
       const chSeed = hashString(ch.label);
       const pal = ANIME_PALETTES[chSeed % ANIME_PALETTES.length];
-      const cx = cast.length === 1 ? 384 : cast.length === 2 ? (idx === 0 ? 250 : 518) : 185 + idx * 200;
+      const cx =
+        cast.length === 1
+          ? 512
+          : cast.length === 2
+          ? idx === 0
+            ? 325
+            : 699
+          : 235 + idx * 277;
       const hair = isBW ? '#191919' : pal.hair;
+      const hairHi = isBW ? '#595959' : pal.hairHi;
+      const eyeColor = isBW ? '#262626' : pal.eye;
       const coat = isBW ? (idx % 2 === 0 ? '#303030' : '#5A5A5A') : pal.coat;
+      const coatShade = isBW ? '#1C1C1C' : pal.coatShade;
       const skin = isBW ? '#FFFFFF' : pal.skin;
+      const pants = isBW ? '#222222' : idx % 2 === 0 ? '#1E293B' : '#334155';
+
       return `
-      <g transform="translate(${cx}, 335)">
-        <path d="M -78 165 C -72 78, -36 52, 0 52 C 36 52, 72 78, 78 165 Z" fill="${coat}" stroke="#141413" stroke-width="5"/>
-        <rect x="-16" y="28" width="32" height="34" rx="10" fill="${skin}" stroke="#141413" stroke-width="4"/>
-        <ellipse cx="0" cy="-22" rx="54" ry="60" fill="${skin}" stroke="#141413" stroke-width="5"/>
-        <path d="M -58 -24 C -60 -92, 60 -92, 58 -24 C 42 -58, 18 -64, 0 -54 C -18 -64, -42 -58, -58 -24 Z" fill="${hair}" stroke="#141413" stroke-width="5"/>
-        <circle cx="-20" cy="-16" r="8" fill="#141413"/>
-        <circle cx="20" cy="-16" r="8" fill="#141413"/>
-        <circle cx="-22" cy="-19" r="3" fill="#FFFFFF"/>
-        <circle cx="18" cy="-19" r="3" fill="#FFFFFF"/>
-        <path d="M -14 10 Q 0 24 14 10" fill="none" stroke="#141413" stroke-width="3.5" stroke-linecap="round"/>
+      <g transform="translate(${cx}, 400)">
+        <!-- Grounded cast shadow connecting character firmly to the floor -->
+        <ellipse cx="0" cy="272" rx="92" ry="22" fill="#141413" opacity="${isBW ? '0.24' : '0.28'}"/>
+        <!-- Legs & shoes planted firmly on the floor -->
+        <rect x="-42" y="172" width="32" height="92" rx="12" fill="${pants}" stroke="#141413" stroke-width="5"/>
+        <rect x="10" y="172" width="32" height="92" rx="12" fill="${pants}" stroke="#141413" stroke-width="5"/>
+        <ellipse cx="-26" cy="264" rx="24" ry="11" fill="${isBW ? '#141413' : pal.accent}" stroke="#141413" stroke-width="4"/>
+        <ellipse cx="26" cy="264" rx="24" ry="11" fill="${isBW ? '#141413' : pal.accent}" stroke="#141413" stroke-width="4"/>
+        <!-- Expressive torso / jacket + arms interacting in scene -->
+        <path d="M -78 188 C -74 96, -42 64, 0 64 C 42 64, 74 96, 78 188 Z" fill="${coat}" stroke="#141413" stroke-width="6"/>
+        <path d="M -30 64 L 0 124 L 30 64 Z" fill="${isBW ? '#FAF7F2' : pal.shirt}" stroke="#141413" stroke-width="5"/>
+        <path d="M 38 184 L 78 184 L 68 98 L 42 114 Z" fill="${coatShade}" opacity="0.45"/>
+        <!-- Arms -->
+        <path d="M -68 92 Q -104 134 -80 176" fill="none" stroke="${coat}" stroke-width="24" stroke-linecap="round"/>
+        <path d="M -68 92 Q -104 134 -80 176" fill="none" stroke="#141413" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 68 92 Q 104 128 84 168" fill="none" stroke="${coat}" stroke-width="24" stroke-linecap="round"/>
+        <path d="M 68 92 Q 104 128 84 168" fill="none" stroke="#141413" stroke-width="5" stroke-linecap="round"/>
+        <!-- Neck & Head -->
+        <rect x="-18" y="34" width="36" height="38" rx="12" fill="${skin}" stroke="#141413" stroke-width="5"/>
+        <ellipse cx="0" cy="-24" rx="64" ry="70" fill="${skin}" stroke="#141413" stroke-width="6"/>
+        <!-- Anime Hair with specular highlight -->
+        <path d="M -68 -28 C -72 -110, 72 -110, 68 -28 C 48 -68, 22 -74, 0 -62 C -22 -74, -48 -68, -68 -28 Z" fill="${hair}" stroke="#141413" stroke-width="6"/>
+        <path d="M -42 -68 Q 0 -86 42 -68" fill="none" stroke="${hairHi}" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+        <!-- Sparkling colored anime eyes -->
+        <ellipse cx="-24" cy="-16" rx="12" ry="15" fill="#FFFFFF" stroke="#141413" stroke-width="3"/>
+        <ellipse cx="24" cy="-16" rx="12" ry="15" fill="#FFFFFF" stroke="#141413" stroke-width="3"/>
+        <ellipse cx="-24" cy="-14" rx="9" ry="12" fill="${eyeColor}"/>
+        <ellipse cx="24" cy="-14" rx="9" ry="12" fill="${eyeColor}"/>
+        <circle cx="-24" cy="-14" r="4.5" fill="#141413"/>
+        <circle cx="24" cy="-14" r="4.5" fill="#141413"/>
+        <circle cx="-27" cy="-20" r="4" fill="#FFFFFF"/>
+        <circle cx="21" cy="-20" r="4" fill="#FFFFFF"/>
+        <!-- Warm blush & smile -->
+        ${!isBW ? `<ellipse cx="-38" cy="4" rx="10" ry="5" fill="#FF8FA3" opacity="0.5"/><ellipse cx="38" cy="4" rx="10" ry="5" fill="#FF8FA3" opacity="0.5"/>` : ''}
+        <path d="M -16 14 Q 0 30 16 14" fill="none" stroke="#141413" stroke-width="4.5" stroke-linecap="round"/>
       </g>`;
     })
     .join('\n');
 
-  return `<svg width="768" height="576" viewBox="0 0 768 576" xmlns="http://www.w3.org/2000/svg">
+  return `<svg width="1024" height="768" viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <pattern id="screentone" width="8" height="8" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.2" fill="#141413" opacity="0.14"/>
+    <linearGradient id="panelSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${skyTop}"/>
+      <stop offset="100%" stop-color="${skyBottom}"/>
+    </linearGradient>
+    <linearGradient id="panelFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${floorTop}"/>
+      <stop offset="100%" stop-color="${floorBottom}"/>
+    </linearGradient>
+    <linearGradient id="warmBeam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF08A" stop-opacity="${isBW ? '0.16' : '0.42'}"/>
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="screentone" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2.5" cy="2.5" r="1.4" fill="#141413" opacity="0.12"/>
     </pattern>
   </defs>
-  <!-- Clean upper space reserved for vector SVG speech bubbles -->
-  <rect width="768" height="576" fill="${sky}"/>
-  <rect x="0" y="0" width="768" height="190" fill="url(#screentone)" opacity="0.45"/>
-  <!-- Background setting architecture -->
-  <path d="M 0 380 L 180 310 L 340 355 L 540 290 L 768 360 L 768 576 L 0 576 Z" fill="${ground}" stroke="#141413" stroke-width="3.5"/>
-  <rect x="44" y="210" width="120" height="150" fill="${isBW ? '#DEDAD0' : '#F3D5A5'}" stroke="#141413" stroke-width="3" opacity="0.85"/>
-  <rect x="604" y="195" width="122" height="165" fill="${isBW ? '#D0CBC0' : '#B9D6C4'}" stroke="#141413" stroke-width="3" opacity="0.85"/>
-  <!-- Characters -->
+  <!-- Upper ~22% clean scenic breathing room for vector SVG speech bubbles -->
+  <rect width="1024" height="768" fill="url(#panelSky)"/>
+  <rect x="0" y="0" width="1024" height="175" fill="url(#screentone)" opacity="0.32"/>
+  <!-- Scenic outdoor trees & skyline visible through sunlit windows -->
+  <circle cx="150" cy="340" r="105" fill="${foliageB}" stroke="#141413" stroke-width="3.5"/>
+  <circle cx="245" cy="320" r="88" fill="${foliageA}" stroke="#141413" stroke-width="3.5"/>
+  <circle cx="875" cy="330" r="102" fill="${foliageB}" stroke="#141413" stroke-width="3.5"/>
+  <circle cx="775" cy="312" r="84" fill="${foliageA}" stroke="#141413" stroke-width="3.5"/>
+  <!-- Cafe interior/courtyard walls & tall sunlit windows -->
+  <rect x="0" y="190" width="1024" height="315" fill="${wallColor}" opacity="0.92" stroke="#141413" stroke-width="4"/>
+  <g stroke="#141413" stroke-width="4">
+    <rect x="64" y="218" width="230" height="220" rx="8" fill="url(#panelSky)"/>
+    <line x1="179" y1="218" x2="179" y2="438"/>
+    <line x1="64" y1="328" x2="294" y2="328"/>
+    <rect x="396" y="218" width="232" height="220" rx="8" fill="url(#panelSky)"/>
+    <line x1="512" y1="218" x2="512" y2="438"/>
+    <line x1="396" y1="328" x2="628" y2="328"/>
+    <rect x="730" y="218" width="230" height="220" rx="8" fill="url(#panelSky)"/>
+    <line x1="845" y1="218" x2="845" y2="438"/>
+    <line x1="730" y1="328" x2="960" y2="328"/>
+  </g>
+  <!-- Foliage peeking through windows -->
+  <circle cx="122" cy="400" r="46" fill="${foliageA}" opacity="0.88"/>
+  <circle cx="568" cy="404" r="42" fill="${foliageA}" opacity="0.85"/>
+  <circle cx="898" cy="396" r="48" fill="${foliageB}" opacity="0.85"/>
+  <!-- Perspective wooden/tiled floor -->
+  <rect x="0" y="500" width="1024" height="268" fill="url(#panelFloor)" stroke="#141413" stroke-width="4"/>
+  <g stroke="#141413" stroke-width="2" opacity="0.22">
+    <line x1="512" y1="500" x2="120" y2="768"/>
+    <line x1="512" y1="500" x2="340" y2="768"/>
+    <line x1="512" y1="500" x2="684" y2="768"/>
+    <line x1="512" y1="500" x2="904" y2="768"/>
+    <line x1="0" y1="575" x2="1024" y2="575"/>
+    <line x1="0" y1="655" x2="1024" y2="655"/>
+  </g>
+  <!-- Midground cafe table & warm props (cups / gift) -->
+  <g>
+    <ellipse cx="512" cy="672" rx="110" ry="22" fill="#141413" opacity="0.22"/>
+    <rect x="498" y="592" width="28" height="80" fill="${isBW ? '#525252' : '#78350F'}" stroke="#141413" stroke-width="4"/>
+    <ellipse cx="512" cy="588" rx="126" ry="30" fill="${isBW ? '#B9B4A9' : '#B45309'}" stroke="#141413" stroke-width="4.5"/>
+    <!-- Steaming cafe cups -->
+    <rect x="458" y="562" width="24" height="22" rx="4" fill="#FFFFFF" stroke="#141413" stroke-width="3"/>
+    <rect x="542" y="564" width="24" height="22" rx="4" fill="${isBW ? '#E5E2DC' : '#FDE68A'}" stroke="#141413" stroke-width="3"/>
+  </g>
+  <!-- Grounded Characters inside the setting -->
   ${charSvgs}
+  <!-- Warm diagonal sunbeams unifying characters and setting lighting -->
+  <polygon points="90,218 294,218 690,768 380,768" fill="url(#warmBeam)"/>
+  <polygon points="430,218 628,218 980,768 720,768" fill="url(#warmBeam)"/>
   <!-- Subtle bottom scene annotation badge for demo clarity -->
-  <rect x="18" y="514" width="732" height="44" rx="6" fill="#FAF7F2" fill-opacity="0.86" stroke="#141413" stroke-width="2"/>
-  <text x="34" y="535" fill="#141413" font-family="sans-serif" font-size="13" font-weight="700">PANEL ${params.panelNumber}${params.setting ? ` · ${escapeXml(params.setting.label)}` : ''}</text>
-  <text x="34" y="551" fill="#4A4945" font-family="sans-serif" font-size="12">${escapeXml(sceneLines.join(' '))}</text>
+  <rect x="24" y="690" width="976" height="58" rx="8" fill="#FAF7F2" fill-opacity="0.88" stroke="#141413" stroke-width="2.5"/>
+  <text x="44" y="716" fill="#141413" font-family="sans-serif" font-size="17" font-weight="700">PANEL ${params.panelNumber}${params.setting ? ` · ${escapeXml(params.setting.label)}` : ''}</text>
+  <text x="44" y="738" fill="#4A4945" font-family="sans-serif" font-size="15">${escapeXml(sceneLines.join(' '))}</text>
 </svg>`;
 }
 

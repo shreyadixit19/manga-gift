@@ -1,21 +1,39 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Layers, X } from 'lucide-react';
-import type { AIMode, ArtStyle, StorybookProject } from '@/types/storybook';
+import {
+  ArrowLeft,
+  BookOpen,
+  Layers,
+  LogIn,
+  LogOut,
+  X,
+} from 'lucide-react';
+import type {
+  AIMode,
+  ArtStyle,
+  StorybookProject,
+  UserAccount,
+} from '@/types/storybook';
 import { DirectorChatPane } from '@/components/chat/DirectorChatPane';
 import { LiveStudioCanvas } from './LiveStudioCanvas';
 
 interface StudioWorkspaceProps {
   initialProject: StorybookProject;
   aiMode: AIMode;
+  currentUser: UserAccount | null;
 }
 
 export function StudioWorkspace({
   initialProject,
   aiMode,
+  currentUser,
 }: StudioWorkspaceProps) {
+  const router = useRouter();
+  const [user, setUser] = useState<UserAccount | null>(currentUser);
+  const [signingOut, setSigningOut] = useState(false);
   const [project, setProject] = useState<StorybookProject>(initialProject);
   const [titleInput, setTitleInput] = useState(initialProject.title);
   const [sendingChat, setSendingChat] = useState(false);
@@ -31,6 +49,17 @@ export function StudioWorkspace({
     total: initialProject.panels.length,
     currentIndex: null,
   });
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      setUser(null);
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const handleSaveTitle = async () => {
     const trimmed = titleInput.trim();
@@ -151,17 +180,23 @@ export function StudioWorkspace({
     (p) => p.status === 'ready'
   ).length;
 
+  const userInitial =
+    user?.displayName?.trim()?.charAt(0).toUpperCase() ||
+    user?.email?.charAt(0).toUpperCase() ||
+    'U';
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--paper)]">
       {/* Minimal Chatbot Header */}
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-soft)] bg-[var(--paper)]/95 px-3 py-2.5 backdrop-blur sm:px-5">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-soft)] bg-[var(--paper)]/95 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href="/"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--paper-card)] hover:border-[var(--ink)]"
-            title="Back to Bookshelf"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--paper-card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+            title="Back to My Creations"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">My Creations</span>
           </Link>
 
           <div className="min-w-0">
@@ -206,6 +241,40 @@ export function StudioWorkspace({
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Read Book</span>
+            </Link>
+          )}
+
+          {user ? (
+            <div className="flex items-center gap-1.5">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--paper-card)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)]"
+                title={`Signed in as ${user.displayName} (${user.email})`}
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--stamp)] text-[10px] font-bold text-white">
+                  {userInitial}
+                </span>
+                <span className="hidden max-w-[96px] truncate md:inline">
+                  {user.displayName}
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={handleSignOut}
+                title="Sign Out"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--paper-card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] disabled:opacity-60"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              href={`/auth?next=/studio/${project.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ink)] bg-[var(--paper-card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--paper-warm)]"
+            >
+              <LogIn className="h-3.5 w-3.5 text-[var(--stamp)]" />
+              <span>Sign In</span>
             </Link>
           )}
         </div>

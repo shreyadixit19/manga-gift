@@ -5,23 +5,38 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowRight,
+  BookMarked,
   BookOpen,
+  LogIn,
+  LogOut,
   MessageSquare,
   Sparkles,
   Trash2,
   Wand2,
 } from 'lucide-react';
-import type { AIMode, ArtStyle, ProjectSummary } from '@/types/storybook';
+import type {
+  AIMode,
+  ArtStyle,
+  ProjectSummary,
+  UserAccount,
+} from '@/types/storybook';
 
 interface HomeClientProps {
   initialProjects: ProjectSummary[];
   aiMode: AIMode;
+  currentUser: UserAccount | null;
 }
 
-export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
+export function HomeClient({
+  initialProjects,
+  aiMode,
+  currentUser,
+}: HomeClientProps) {
   const router = useRouter();
+  const [user, setUser] = useState<UserAccount | null>(currentUser);
   const [projects, setProjects] = useState<ProjectSummary[]>(initialProjects);
   const [creatingStyle, setCreatingStyle] = useState<ArtStyle | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleStartNew = async (artStyle: ArtStyle) => {
@@ -51,11 +66,34 @@ export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
     }
   };
 
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      setUser(null);
+      const res = await fetch('/api/projects');
+      if (res.ok) {
+        const data = await res.json();
+        setProjects(Array.isArray(data.projects) ? data.projects : []);
+      } else {
+        setProjects([]);
+      }
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const userInitial =
+    user?.displayName?.trim()?.charAt(0).toUpperCase() ||
+    user?.email?.charAt(0).toUpperCase() ||
+    'U';
+
   return (
     <div className="min-h-screen">
       {/* Top editorial bar */}
       <header className="border-b-2 border-[var(--ink)] bg-[var(--paper-card)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center border-2 border-[var(--ink)] bg-[var(--stamp)] font-editorial text-lg font-bold text-white shadow-[2px_2px_0_#141413]">
               漫
@@ -64,15 +102,15 @@ export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
               <span className="font-editorial text-xl font-bold tracking-tight">
                 Manga Gift
               </span>
-              <span className="ml-2 hidden text-xs uppercase tracking-[0.16em] text-[var(--ink-soft)] sm:inline">
+              <span className="ml-2 hidden text-xs uppercase tracking-[0.16em] text-[var(--ink-soft)] md:inline">
                 Keepsake Storybook Studio
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <span
-              className={`rounded-sm border border-[var(--ink)] px-2.5 py-1 text-xs font-medium ${
+              className={`hidden rounded-sm border border-[var(--ink)] px-2.5 py-1 text-xs font-medium sm:inline-block ${
                 aiMode === 'gemini'
                   ? 'bg-emerald-50 text-emerald-900'
                   : 'bg-[var(--paper-warm)] text-[var(--ink-muted)]'
@@ -85,6 +123,41 @@ export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
             >
               {aiMode === 'gemini' ? 'Gemini Live' : 'Interactive Demo Mode'}
             </span>
+
+            {user ? (
+              <div className="flex items-center gap-2">
+                <div
+                  className="inline-flex items-center gap-2 rounded-sm border border-[var(--ink)] bg-[var(--paper)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)]"
+                  title={user.email}
+                >
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--ink)] bg-[var(--stamp)] text-[11px] font-bold text-white">
+                    {userInitial}
+                  </span>
+                  <span className="max-w-[120px] truncate">
+                    {user.displayName}
+                  </span>
+                </div>
+                <button
+                  id="header-signout-btn"
+                  type="button"
+                  disabled={signingOut}
+                  onClick={handleSignOut}
+                  className="manga-btn-secondary inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-xs font-semibold disabled:opacity-60"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{signingOut ? 'Signing Out...' : 'Sign Out'}</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                id="header-signin-link"
+                href="/auth"
+                className="manga-btn-secondary inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[var(--stamp)]" />
+                <span>Sign In / Create Account</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -114,30 +187,30 @@ export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
-                id="start-bw-manga-btn"
-                type="button"
-                disabled={creatingStyle !== null}
-                onClick={() => handleStartNew('bw-manga')}
-                className="manga-btn-primary inline-flex items-center gap-2 rounded-sm px-5 py-3 text-sm font-semibold sm:text-base"
-              >
-                <MessageSquare className="h-4 w-4" />
-                {creatingStyle === 'bw-manga'
-                  ? 'Opening Studio...'
-                  : 'Create Classic B&W Manga'}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-
-              <button
                 id="start-color-anime-btn"
                 type="button"
                 disabled={creatingStyle !== null}
                 onClick={() => handleStartNew('color-anime')}
-                className="manga-btn-secondary inline-flex items-center gap-2 rounded-sm px-5 py-3 text-sm font-semibold sm:text-base"
+                className="manga-btn-primary inline-flex items-center gap-2 rounded-sm px-5 py-3 text-sm font-semibold sm:text-base"
               >
-                <Sparkles className="h-4 w-4 text-[var(--stamp)]" />
+                <Sparkles className="h-4 w-4" />
                 {creatingStyle === 'color-anime'
                   ? 'Opening Studio...'
                   : 'Create Full-Color Anime Book'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              <button
+                id="start-bw-manga-btn"
+                type="button"
+                disabled={creatingStyle !== null}
+                onClick={() => handleStartNew('bw-manga')}
+                className="manga-btn-secondary inline-flex items-center gap-2 rounded-sm px-5 py-3 text-sm font-semibold sm:text-base"
+              >
+                <MessageSquare className="h-4 w-4 text-[var(--stamp)]" />
+                {creatingStyle === 'bw-manga'
+                  ? 'Opening Studio...'
+                  : 'Classic B&W Manga'}
               </button>
             </div>
 
@@ -232,16 +305,42 @@ export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
           </div>
         </section>
 
-        {/* Recent Storybooks */}
+        {/* Persistent Saved Storybooks Shelf */}
         <section className="mt-16 border-t-2 border-[var(--ink)] pt-10">
-          <div className="flex items-center justify-between">
-            <h2 className="font-editorial text-2xl font-semibold">
-              Your Storybooks
-            </h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="font-editorial text-2xl font-semibold">
+                Your Saved Storybooks
+              </h2>
+              {user && (
+                <p className="mt-1 text-xs font-medium text-[var(--ink-muted)]">
+                  Saved to {user.displayName}&apos;s account
+                </p>
+              )}
+            </div>
             <span className="text-xs font-medium text-[var(--ink-soft)]">
-              {projects.length} {projects.length === 1 ? 'volume' : 'volumes'} saved locally
+              {projects.length} {projects.length === 1 ? 'volume' : 'volumes'}
             </span>
           </div>
+
+          {!user && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ink)] bg-[var(--paper-warm)] px-4 py-3 text-sm">
+              <div className="flex items-center gap-2.5 text-[var(--ink)]">
+                <BookMarked className="h-4 w-4 shrink-0 text-[var(--stamp)]" />
+                <span>
+                  Sign in or create a free account so your storybooks stay saved
+                  across devices and sessions.
+                </span>
+              </div>
+              <Link
+                href="/auth"
+                className="manga-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-semibold"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[var(--stamp)]" />
+                <span>Sign In to Save</span>
+              </Link>
+            </div>
+          )}
 
           {projects.length === 0 ? (
             <div className="mt-6 rounded-sm border-2 border-dashed border-[var(--border-soft)] bg-[var(--paper-card)] px-6 py-12 text-center">
@@ -250,7 +349,8 @@ export function HomeClient({ initialProjects, aiMode }: HomeClientProps) {
                 Your bookshelf is waiting for its first chapter.
               </p>
               <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                Start a Classic B&amp;W Manga or Full-Color Anime Book above to launch the Manga Director.
+                Start a Full-Color Anime Book or Classic B&amp;W Manga above to
+                launch the Manga Director.
               </p>
             </div>
           ) : (

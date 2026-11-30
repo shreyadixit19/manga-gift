@@ -29,7 +29,7 @@ export async function packPanelReferences(params: {
   if (characters.length <= maxDirectChars) {
     for (const ch of characters) {
       const normalized = await sharp(ch.buffer)
-        .resize(768, 768, { fit: 'inside', withoutEnlargement: true })
+        .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
         .png()
         .toBuffer();
       references.push({
@@ -41,11 +41,11 @@ export async function packPanelReferences(params: {
       legend.push(`Reference Image ${references.length}: Character "${ch.label}"`);
     }
   } else {
-    // Composite all participating characters into a single labeled side-by-side cast sheet
+    // Composite all participating characters into a single high-resolution labeled side-by-side cast sheet
     const slice = characters.slice(0, 4);
-    const tileW = 360;
-    const tileH = 400;
-    const labelH = 44;
+    const tileW = 512;
+    const tileH = 560;
+    const labelH = 48;
     const sheetW = tileW * slice.length;
     const sheetH = tileH + labelH;
 
@@ -65,7 +65,7 @@ export async function packPanelReferences(params: {
       const labelSvg = Buffer.from(
         `<svg width="${tileW}" height="${labelH}" xmlns="http://www.w3.org/2000/svg">
           <rect width="100%" height="100%" fill="#141413"/>
-          <text x="50%" y="29" text-anchor="middle" fill="#FAF7F2" font-family="sans-serif" font-size="20" font-weight="bold">${escapeXml(ch.label)}</text>
+          <text x="50%" y="32" text-anchor="middle" fill="#FAF7F2" font-family="sans-serif" font-size="24" font-weight="bold">${escapeXml(ch.label)}</text>
         </svg>`
       );
       composites.push({
@@ -101,7 +101,7 @@ export async function packPanelReferences(params: {
 
   if (setting) {
     const normalizedSetting = await sharp(setting.buffer)
-      .resize(768, 768, { fit: 'inside', withoutEnlargement: true })
+      .resize(1024, 1024, { fit: 'inside', withoutEnlargement: true })
       .png()
       .toBuffer();
     references.push({

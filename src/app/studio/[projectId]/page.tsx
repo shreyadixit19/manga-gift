@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getAIMode } from '@/lib/ai';
+import { getCurrentUser } from '@/lib/auth';
 import { getProjectRepository } from '@/lib/storage';
 import { StudioWorkspace } from '@/components/studio/StudioWorkspace';
 
@@ -16,5 +17,13 @@ export default async function StudioPage(props: {
     notFound();
   }
 
-  return <StudioWorkspace initialProject={project} aiMode={getAIMode()} />;
+  const currentUser = await getCurrentUser();
+
+  return (
+    <StudioWorkspace
+      initialProject={project}
+      aiMode={getAIMode()}
+      currentUser={currentUser}
+    />
+  );
 }

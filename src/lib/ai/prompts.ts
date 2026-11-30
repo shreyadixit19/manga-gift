@@ -15,9 +15,9 @@ export function getStyleDirective(artStyle: ArtStyle): string {
     ].join(' ');
   }
   return [
-    'Warm full-color anime storybook illustration in a cohesive Studio Ghibli meets modern slice-of-life manga aesthetic.',
-    'Clean dark ink outlines, cel-shaded warm lighting, expressive character faces, rich atmospheric background paint.',
-    'Cohesive warm editorial color palette across every panel.',
+    'Lush, vibrant, high-resolution full-color animated anime and manga illustration inspired by modern theatrical anime films.',
+    'Vivid saturated colors, rich luminous cel-shading, sparkling detailed anime eyes, glossy hair specular highlights, crisp fine dark ink linework, and warm cinematic color grading.',
+    'Richly painted atmospheric environments with cohesive jewel-toned and sunlit theatrical anime color harmony across every panel.',
   ].join(' ');
 }
 
@@ -37,11 +37,23 @@ export function buildCharacterMangafyPrompt(params: {
   retryFeedback?: string;
 }): string {
   const style = getStyleDirective(params.artStyle);
+  const colorSpecificInstructions =
+    params.artStyle === 'color-anime'
+      ? [
+          `Generate a vibrant, colorful, ultra-high-resolution animated anime character portrait of "${params.label}" based faithfully on the provided reference photo.`,
+          'Faithfully preserve true natural hair color, eye color, radiant skin tone, and vibrant clothing colors with luminous cel-shading, glossy hair highlights, and sparkling detailed anime eyes.',
+          'STRICTLY render in rich, lively full color — NEVER dull, washed-out, desaturated, sepia, or black-and-white.',
+        ]
+      : [
+          `Create a clean, iconic upper-body character reference portrait of "${params.label}" based faithfully on the provided reference photo.`,
+          'Preserve the person or subject likeness accurately: hairstyle, hair texture, face shape, glasses/accessories, monochrome tonal balance, and signature outfit.',
+        ];
+
   const parts = [
-    `Create a clean, iconic upper-body character reference portrait of "${params.label}" based faithfully on the provided reference photo.`,
+    ...colorSpecificInstructions,
     style,
-    'Preserve the person or subject likeness accurately: hairstyle, hair texture, face shape, glasses/accessories, skin tone (or monochrome tone), and signature outfit.',
-    'Neutral clean warm-white studio backdrop so this portrait works as a character model sheet for consistent future panels.',
+    'Preserve the person or subject likeness accurately: hairstyle, hair texture, face shape, glasses/accessories, expression, and signature outfit.',
+    'Neutral clean warm-white studio backdrop so this portrait works as a crisp character model sheet for consistent future panels.',
     'Do NOT include any text, labels, borders, speech bubbles, or watermarks.',
   ];
   if (params.notes.trim()) {
@@ -189,17 +201,25 @@ export function buildPanelGenerationPrompt(params: {
       ? `Attached Visual References:\n${params.referenceLegend.join('\n')}`
       : '',
     characterBibleBlock
-      ? `Character Consistency Rules (STRICTLY keep exact face, hair, and clothing from references):\n${characterBibleBlock}`
+      ? `Character Consistency Rules (STRICTLY keep exact face, hair, eye color, and clothing from references):\n${characterBibleBlock}`
       : '',
     params.setting
-      ? `Setting: ${params.setting.label}${params.setting.visualSummary ? ` — ${params.setting.visualSummary}` : ''}`
+      ? `Setting Environment: ${params.setting.label}${params.setting.visualSummary ? ` — ${params.setting.visualSummary}` : ''}`
       : '',
     `Scene Action: ${params.panel.sceneDescription}`,
     params.panel.cameraNote ? `Camera / Framing: ${params.panel.cameraNote}` : '',
-    'CRITICAL COMPOSITION RULES:',
-    '- Do NOT draw any speech bubbles, text, letters, captions, borders, or watermarks inside the image.',
-    '- Leave subtle clean negative space in the upper 25% of the frame so vector speech bubbles can be overlaid cleanly without covering character faces.',
-    '- Keep character expressions vivid and clearly readable.',
+    [
+      'FULL ENVIRONMENTAL SCENE INTEGRATION (CHARACTERS SITUATED ON/IN THE SETTING):',
+      '- Compose a single cohesive, lived-in cinematic scene where the characters are fully situated ON and INSIDE the setting environment — show them from waist-up or full-body grounded naturally inside the location (standing firmly on its floor or ground, sitting at its tables or benches, leaning against rails, holding or interacting with props and architecture).',
+      '- Seamlessly match ambient lighting, directional sunbeams/lamps, cast shadows on the ground and furniture, bounced environmental color light, perspective horizon, scale, and atmospheric depth between the characters and the setting.',
+      '- STRICTLY FORBIDDEN: Do NOT paste floating portrait cutouts, sticker overlays, white halos/cutout edges around characters, or plain empty studio backdrops.',
+    ].join('\n'),
+    [
+      'CRITICAL COMPOSITION RULES:',
+      '- Do NOT draw any speech bubbles, text, letters, captions, borders, or watermarks inside the image.',
+      '- Keep clean breathing room in the upper ~22% of the frame (open sky, ceiling, or soft architectural background) so vector SVG speech bubbles can be overlaid cleanly without covering character faces.',
+      '- Keep character expressions vivid, expressive, and clearly readable.',
+    ].join('\n'),
   ];
 
   return lines.filter(Boolean).join('\n\n');

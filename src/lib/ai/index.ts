@@ -19,6 +19,7 @@ export function getAIProvider(): MangaAIProvider {
   return new GeminiAIProvider({
     apiKey: process.env.GEMINI_API_KEY!.trim(),
     textModel: process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash',
-    imageModel: process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image',
+    imageModel: process.env.GEMINI_IMAGE_MODEL || 'gemini-3-pro-image',
+    imageSize: process.env.GEMINI_IMAGE_SIZE?.trim() || '2K',
   });
 }

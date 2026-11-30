@@ -13,11 +13,13 @@ import type {
   SettingAsset,
   SpeechBubble,
   StorybookProject,
+  UserAccount,
 } from '@/types/storybook';
 import type {
   CreateProjectInput,
   ProjectRepository,
   UpdateProjectInput,
+  UserWithPasswordHash,
 } from './types';
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -29,8 +31,17 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+interface UserRow {
+  id: string;
+  email: string;
+  display_name: string;
+  password_hash: string;
+  created_at: string;
+}
+
 interface ProjectRow {
   id: string;
+  owner_id: string | null;
   title: string;
   dedication: string;
   art_style: string;
@@ -110,17 +121,33 @@ export class SqliteProjectRepository implements ProjectRepository {
 
   private migrate(): void {
     this.db.exec(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        expires_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS projects (
         id TEXT PRIMARY KEY,
+        owner_id TEXT REFERENCES users(id) ON DELETE SET NULL,
         title TEXT NOT NULL,
         dedication TEXT NOT NULL DEFAULT '',
-        art_style TEXT NOT NULL DEFAULT 'bw-manga',
+        art_style TEXT NOT NULL DEFAULT 'color-anime',
         reading_direction TEXT NOT NULL DEFAULT 'ltr',
         story_prompt TEXT NOT NULL DEFAULT '',
         panel_count_mode TEXT NOT NULL DEFAULT 'fixed',
         target_panel_count INTEGER NOT NULL DEFAULT 6,
         cover_image_url TEXT,
-        phase TEXT NOT NULL DEFAULT 'welcome',
+        phase TEXT NOT NULL DEFAULT 'characters',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -179,16 +206,143 @@ export class SqliteProjectRepository implements ProjectRepository {
         created_at TEXT NOT NULL
       );
 
+      CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
       CREATE INDEX IF NOT EXISTS idx_characters_project ON characters(project_id);
       CREATE INDEX IF NOT EXISTS idx_settings_project ON settings(project_id);
       CREATE INDEX IF NOT EXISTS idx_panels_project ON panels(project_id, order_index);
       CREATE INDEX IF NOT EXISTS idx_messages_project ON messages(project_id, created_at);
     `);
+
+    // Safe forward migration for existing local databases created before owner_id existed
+    const columns = this.db
+      .prepare('PRAGMA table_info(projects)')
+      .all() as unknown as Array<{ name: string }>;
+    if (!columns.some((c) => c.name === 'owner_id')) {
+      this.db.exec(
+        'ALTER TABLE projects ADD COLUMN owner_id TEXT REFERENCES users(id) ON DELETE SET NULL'
+      );
+    }
+    this.db.exec(
+      'CREATE INDEX IF NOT EXISTS idx_projects_owner ON projects(owner_id)'
+    );
   }
 
   close(): void {
     this.db.close();
   }
+
+  // ---------- Users & Sessions ----------
+
+  createUser(input: {
+    email: string;
+    displayName: string;
+    passwordHash: string;
+  }): UserAccount {
+    const id = nanoid(12);
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const displayName = input.displayName.trim() || normalizedEmail.split('@')[0];
+    const now = new Date().toISOString();
+
+    this.db
+      .prepare(
+        `INSERT INTO users (id, email, display_name, password_hash, created_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(id, normalizedEmail, displayName, input.passwordHash, now);
+
+    return {
+      id,
+      email: normalizedEmail,
+      displayName,
+      createdAt: now,
+    };
+  }
+
+  getUserByEmail(email: string): UserWithPasswordHash | null {
+    const row = this.db
+      .prepare('SELECT * FROM users WHERE email = ?')
+      .get(email.trim().toLowerCase()) as unknown as UserRow | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      passwordHash: row.password_hash,
+      createdAt: row.created_at,
+    };
+  }
+
+  getUserById(userId: string): UserAccount | null {
+    const row = this.db
+      .prepare('SELECT id, email, display_name, created_at FROM users WHERE id = ?')
+      .get(userId) as unknown as Omit<UserRow, 'password_hash'> | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      createdAt: row.created_at,
+    };
+  }
+
+  createSession(userId: string, token: string, expiresAt: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO sessions (token, user_id, expires_at, created_at)
+         VALUES (?, ?, ?, ?)`
+      )
+      .run(token, userId, expiresAt, new Date().toISOString());
+  }
+
+  getSessionUser(token: string): UserAccount | null {
+    const row = this.db
+      .prepare(
+        `SELECT u.id, u.email, u.display_name, u.created_at, s.expires_at
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token = ?`
+      )
+      .get(token) as unknown as
+      | (Omit<UserRow, 'password_hash'> & { expires_at: string })
+      | undefined;
+
+    if (!row) return null;
+    if (new Date(row.expires_at).getTime() <= Date.now()) {
+      this.deleteSession(token);
+      return null;
+    }
+
+    return {
+      id: row.id,
+      email: row.email,
+      displayName: row.display_name,
+      createdAt: row.created_at,
+    };
+  }
+
+  deleteSession(token: string): void {
+    this.db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+  }
+
+  claimGuestProjects(userId: string, projectIds?: string[]): number {
+    if (projectIds && projectIds.length > 0) {
+      let claimed = 0;
+      const stmt = this.db.prepare(
+        'UPDATE projects SET owner_id = ? WHERE id = ? AND owner_id IS NULL'
+      );
+      for (const pid of projectIds) {
+        const res = stmt.run(userId, pid);
+        claimed += Number(res.changes);
+      }
+      return claimed;
+    }
+    const res = this.db
+      .prepare('UPDATE projects SET owner_id = ? WHERE owner_id IS NULL')
+      .run(userId);
+    return Number(res.changes);
+  }
+
+  // ---------- Projects ----------
 
   private touchProject(projectId: string): void {
     const now = new Date().toISOString();
@@ -197,27 +351,26 @@ export class SqliteProjectRepository implements ProjectRepository {
       .run(now, projectId);
   }
 
-  listProjects(): ProjectSummary[] {
-    const rows = this.db
-      .prepare(
-        `
-        SELECT
-          p.id,
-          p.title,
-          p.art_style,
-          p.phase,
-          p.cover_image_url,
-          p.updated_at,
-          (SELECT COUNT(*) FROM characters c WHERE c.project_id = p.id) AS character_count,
-          (SELECT COUNT(*) FROM settings s WHERE s.project_id = p.id) AS setting_count,
-          (SELECT COUNT(*) FROM panels pn WHERE pn.project_id = p.id) AS panel_count,
-          (SELECT COUNT(*) FROM panels pn WHERE pn.project_id = p.id AND pn.status = 'ready') AS ready_panel_count
-        FROM projects p
-        ORDER BY p.updated_at DESC
-        `
-      )
-      .all() as Array<{
+  listProjects(ownerId?: string | null): ProjectSummary[] {
+    const baseSelect = `
+      SELECT
+        p.id,
+        p.owner_id,
+        p.title,
+        p.art_style,
+        p.phase,
+        p.cover_image_url,
+        p.updated_at,
+        (SELECT COUNT(*) FROM characters c WHERE c.project_id = p.id) AS character_count,
+        (SELECT COUNT(*) FROM settings s WHERE s.project_id = p.id) AS setting_count,
+        (SELECT COUNT(*) FROM panels pn WHERE pn.project_id = p.id) AS panel_count,
+        (SELECT COUNT(*) FROM panels pn WHERE pn.project_id = p.id AND pn.status = 'ready') AS ready_panel_count
+      FROM projects p
+    `;
+
+    type SummaryRow = {
       id: string;
+      owner_id: string | null;
       title: string;
       art_style: string;
       phase: string;
@@ -227,10 +380,25 @@ export class SqliteProjectRepository implements ProjectRepository {
       setting_count: number;
       panel_count: number;
       ready_panel_count: number;
-    }>;
+    };
+
+    const rows = (
+      ownerId
+        ? this.db
+            .prepare(`${baseSelect} WHERE p.owner_id = ? ORDER BY p.updated_at DESC`)
+            .all(ownerId)
+        : ownerId === null
+        ? this.db
+            .prepare(`${baseSelect} WHERE p.owner_id IS NULL ORDER BY p.updated_at DESC`)
+            .all()
+        : this.db
+            .prepare(`${baseSelect} ORDER BY p.updated_at DESC`)
+            .all()
+    ) as unknown as SummaryRow[];
 
     return rows.map((r) => ({
       id: r.id,
+      ownerId: r.owner_id ?? null,
       title: r.title,
       artStyle: r.art_style as ArtStyle,
       phase: r.phase as DirectorPhase,
@@ -246,28 +414,28 @@ export class SqliteProjectRepository implements ProjectRepository {
   createProject(input: CreateProjectInput = {}): StorybookProject {
     const id = nanoid(10);
     const now = new Date().toISOString();
+    const ownerId = input.ownerId ?? null;
     const title = input.title?.trim() || 'Untitled Manga Gift';
     const dedication = input.dedication?.trim() || '';
-    const artStyle: ArtStyle = input.artStyle ?? 'bw-manga';
+    const artStyle: ArtStyle = input.artStyle ?? 'color-anime';
     const readingDirection: ReadingDirection = input.readingDirection ?? 'ltr';
 
     this.db
       .prepare(
         `INSERT INTO projects (
-          id, title, dedication, art_style, reading_direction,
+          id, owner_id, title, dedication, art_style, reading_direction,
           story_prompt, panel_count_mode, target_panel_count,
           cover_image_url, phase, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, '', 'fixed', 6, NULL, 'characters', ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, '', 'fixed', 6, NULL, 'characters', ?, ?)`
       )
-      .run(id, title, dedication, artStyle, readingDirection, now, now);
+      .run(id, ownerId, title, dedication, artStyle, readingDirection, now, now);
 
-    // Seed a single clean welcoming Manga Director conversational turn
     const welcomeMsg: ChatMessage = {
       id: nanoid(10),
       projectId: id,
       role: 'assistant',
       content:
-        "Hi! I'm your **Manga Director** — I'll walk you step-by-step through creating your manga storybook, or you can ask me anything freeform along the way.\n\nPick a style below if you'd like, then let's add your **characters**! You can upload as many of your own photos as you want (if they aren't animated yet, I'll turn them into animated manga versions with a Retry button) or pick from pre-existing characters.",
+        "Hi! I'm your **Manga Director** — I'll walk you step-by-step through creating a vibrant, full-color animated manga storybook, or you can ask me anything freeform along the way.\n\nLet's start with your **characters**! Upload as many of your own photos as you want (I'll turn non-animated photos into colorful, high-resolution animated anime versions with a Retry button) or pick from pre-existing characters.",
       widgetType: 'style-picker',
       widgetPayload: { artStyle },
       quickActions: [],
@@ -282,7 +450,7 @@ export class SqliteProjectRepository implements ProjectRepository {
   getProject(projectId: string): StorybookProject | null {
     const row = this.db
       .prepare('SELECT * FROM projects WHERE id = ?')
-      .get(projectId) as ProjectRow | undefined;
+      .get(projectId) as unknown as ProjectRow | undefined;
 
     if (!row) return null;
 
@@ -312,6 +480,7 @@ export class SqliteProjectRepository implements ProjectRepository {
 
     return {
       id: row.id,
+      ownerId: row.owner_id ?? null,
       title: row.title,
       dedication: row.dedication,
       artStyle: row.art_style as ArtStyle,
@@ -338,6 +507,7 @@ export class SqliteProjectRepository implements ProjectRepository {
     this.db
       .prepare(
         `UPDATE projects SET
+          owner_id = ?,
           title = ?,
           dedication = ?,
           art_style = ?,
@@ -351,6 +521,7 @@ export class SqliteProjectRepository implements ProjectRepository {
         WHERE id = ?`
       )
       .run(
+        patch.ownerId !== undefined ? patch.ownerId : existing.ownerId,
         patch.title !== undefined ? patch.title : existing.title,
         patch.dedication !== undefined ? patch.dedication : existing.dedication,
         patch.artStyle !== undefined ? patch.artStyle : existing.artStyle,
@@ -373,8 +544,10 @@ export class SqliteProjectRepository implements ProjectRepository {
 
   deleteProject(projectId: string): boolean {
     const res = this.db.prepare('DELETE FROM projects WHERE id = ?').run(projectId);
-    return res.changes > 0;
+    return Number(res.changes) > 0;
   }
+
+  // ---------- Characters & Settings ----------
 
   addCharacter(character: CharacterAsset): CharacterAsset {
     this.db
@@ -410,7 +583,7 @@ export class SqliteProjectRepository implements ProjectRepository {
   ): CharacterAsset | null {
     const row = this.db
       .prepare('SELECT * FROM characters WHERE id = ? AND project_id = ?')
-      .get(charId, projectId) as CharacterRow | undefined;
+      .get(charId, projectId) as unknown as CharacterRow | undefined;
     if (!row) return null;
 
     const current = this.mapCharacter(row);
@@ -454,8 +627,8 @@ export class SqliteProjectRepository implements ProjectRepository {
     const res = this.db
       .prepare('DELETE FROM characters WHERE id = ? AND project_id = ?')
       .run(charId, projectId);
-    if (res.changes > 0) this.touchProject(projectId);
-    return res.changes > 0;
+    if (Number(res.changes) > 0) this.touchProject(projectId);
+    return Number(res.changes) > 0;
   }
 
   addSetting(setting: SettingAsset): SettingAsset {
@@ -491,7 +664,7 @@ export class SqliteProjectRepository implements ProjectRepository {
   ): SettingAsset | null {
     const row = this.db
       .prepare('SELECT * FROM settings WHERE id = ? AND project_id = ?')
-      .get(settingId, projectId) as SettingRow | undefined;
+      .get(settingId, projectId) as unknown as SettingRow | undefined;
     if (!row) return null;
 
     const current = this.mapSetting(row);
@@ -530,9 +703,11 @@ export class SqliteProjectRepository implements ProjectRepository {
     const res = this.db
       .prepare('DELETE FROM settings WHERE id = ? AND project_id = ?')
       .run(settingId, projectId);
-    if (res.changes > 0) this.touchProject(projectId);
-    return res.changes > 0;
+    if (Number(res.changes) > 0) this.touchProject(projectId);
+    return Number(res.changes) > 0;
   }
+
+  // ---------- Panels & Messages ----------
 
   replacePanels(projectId: string, panels: PanelItem[]): PanelItem[] {
     this.db.exec('BEGIN');
@@ -576,7 +751,7 @@ export class SqliteProjectRepository implements ProjectRepository {
   ): PanelItem | null {
     const row = this.db
       .prepare('SELECT * FROM panels WHERE id = ? AND project_id = ?')
-      .get(panelId, projectId) as PanelRow | undefined;
+      .get(panelId, projectId) as unknown as PanelRow | undefined;
     if (!row) return null;
 
     const current = this.mapPanel(row);
